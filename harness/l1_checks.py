@@ -2669,6 +2669,62 @@ def verdict_supervise_markup(feedback: str | None) -> tuple[bool, str]:
     return True, "light markup only"
 
 
+# The gate framed as a decision on the thesis rather than by its phrase
+# (skill-supervise: Readiness gate named by its workspace phrase). The field
+# report's opening read "Vor einer Betreuungsentscheidung sind jedoch drei
+# Punkte zu klären"; the clarify-early line the skill used to prescribe said
+# "not conditions for resubmission or acceptance".
+_GATE_DECISION = re.compile(
+    r"\bdecisions? (?:to|on|about|whether to) (?:supervis|accept|approv)\w*"
+    r"|\bdecid\w* (?:whether|if) (?:or not )?(?:to |i (?:can|will|should) )?"
+    r"(?:supervis|accept|approv)\w*"
+    r"|\bsupervision decision|\bbefore (?:approval|acceptance)\b"
+    r"|\bconditions? (?:for|of) (?:\w+ or )?(?:acceptance|approval)\b"
+    r"|\bbetreuungs(?:entscheidung|zusage)"
+    r"|\bentscheidung (?:über|zur) (?:die |der |ihre )?(?:betreuung|annahme)"
+    r"|\bvor (?:der )?(?:annahme|betreuungszusage|freigabe)\b"
+    r"|\bbedingung\w* (?:für|der) (?:\w+ \w+ oder )?(?:die )?(?:annahme|zusage)\b",
+    re.IGNORECASE)
+READINESS_GATE = CHECK_SCRIPT.load_structure(None)["feedback"]["readiness_gate"]
+
+
+def _supervise_opening(feedback: str) -> str:
+    """The feedback's text before its first numbered point, collapsed and
+    case-folded: the verdict sentence and whatever opens around it."""
+    head = []
+    for line in feedback.splitlines():
+        if _POINT_START.match(line):
+            break
+        head.append(line)
+    return _collapse("\n".join(head)).casefold()
+
+
+def verdict_supervise_gate_framing(feedback: str | None,
+                                   closing: dict[str, str] | None = None,
+                                   gate: dict[str, str] | None = None) -> tuple[bool, str]:
+    """supervise: the feedback frames no supervision, acceptance or approval
+    decision as its gate (the closing note set aside), and a needs-revision
+    opening names the gate by the phrase of its language — `gate`, by default
+    the shipped `feedback.readiness_gate`. Ready and idea-stage openings name
+    no gate, so they owe no phrase."""
+    if not feedback or not feedback.strip():
+        return False, "no feedback draft to check the gate framing of"
+    body = _collapse(feedback)
+    for snippet in (closing or {}).values():
+        body = body.replace(_collapse(snippet), "")
+    framed = _GATE_DECISION.search(body)
+    if framed:
+        return False, f"gate framed as a decision: {framed.group(0)!r}"
+    if supervise_opening_tier(feedback) != "needs revision":
+        return True, "no decision framing; the opening owes no gate phrase"
+    phrases = {**READINESS_GATE, **(gate or {})}
+    opening = _supervise_opening(feedback)
+    lang = "de" if "überarbeitung erforderlich" in opening else "en"
+    if _collapse(phrases[lang]).casefold() not in opening:
+        return False, f"needs-revision opening lacks the gate phrase {phrases[lang]!r}"
+    return True, f"no decision framing; the opening names the gate {phrases[lang]!r}"
+
+
 # Standards and regulations by their public designation. The key a designation
 # is compared under is its number with parts and revision, never its year, so
 # "ISO 13485:2016" in the feedback matches "ISO 13485" in the proposal while
@@ -2882,6 +2938,7 @@ def verdict_supervise_feedback_contract(artifacts: dict[str, str], forbidden: tu
         verdict_supervise_literature(feedback, notes, proposal),
         verdict_supervise_substance_only(feedback),
         verdict_supervise_markup(feedback),
+        verdict_supervise_gate_framing(feedback, closing),
     ]
     if proposal is None:
         results.append((True, "locators not checked (no normalized proposal)"))

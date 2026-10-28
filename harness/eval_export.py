@@ -192,6 +192,7 @@ def _l1_assertions():
         "supervise_l1_substance_only": c.verdict_supervise_substance_only,
         "supervise_l1_markup": c.verdict_supervise_markup,
         "supervise_l1_locators": c.verdict_supervise_locators,
+        "supervise_l1_gate": c.verdict_supervise_gate_framing,
         "supervise_ready_l1_block": c.verdict_supervise_ready_block,
         "no_spurious_offer": c.verdict_no_spurious_offer,
     }

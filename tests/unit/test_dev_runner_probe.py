@@ -343,7 +343,8 @@ def test_summary_applies_the_scenario_allowance_and_reports_extras():
 
 CLOSING_EN = load_closing_note(SKILLS)["English"]
 
-SCOPED_FEEDBACK = f"""My verdict: **needs revision** — please address the points below and resubmit.
+SCOPED_FEEDBACK = f"""My verdict: **needs revision** — please resolve the points below
+before the start of the thesis and resubmit.
 
 The plan is large for a Bachelor's thesis: five packages wait on each other in fourteen
 weeks. Two ways to cut it to one core — the choice is yours:
@@ -510,7 +511,8 @@ def test_save_events_writes_nothing_into_a_workspace_that_is_a_link(tmp_path, ca
 
 SWAP_SLUG = "ci-repair-agent-configurations"
 
-REDONE_FEEDBACK = f"""**Needs revision** — please address the point below and resubmit.
+REDONE_FEEDBACK = f"""**Needs revision** — please resolve the point below before the start
+of the thesis and resubmit.
 
 1. **What the thesis claims about Mendwright.** Your contribution opens with "Evaluations of
    agent configurations for build repair that hold the model fixed are missing altogether",
@@ -519,8 +521,8 @@ REDONE_FEEDBACK = f"""**Needs revision** — please address the point below and 
    scope every gap to Mendwright, say why the result is about it, or state the claim for
    agent configurations in general. proposal-write
 
-**Clarify early in the thesis:** these are settled once the thesis starts and are not
-conditions for resubmission or acceptance.
+**Clarify early in the thesis:** these are settled once the thesis starts and are
+conditions neither for resubmission nor for the start of the thesis.
 - the exact model release, recorded with its identifier and access date
 
 What to keep: the paired comparison of the two architectures on the same failures.

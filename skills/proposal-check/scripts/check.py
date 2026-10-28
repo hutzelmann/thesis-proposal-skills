@@ -87,6 +87,7 @@ RULE_IDS = (
     "override-key-unknown",
     "methodology-branch-invalid",
     "paths-proposals-invalid",
+    "readiness-gate-invalid",
     "proposal-misplaced",
     "proposal-folder-mismatch",
     # workspace family
@@ -160,6 +161,7 @@ OVERRIDABLE = {
     ("paths", "proposals"),
     ("research_questions", "min_count"),
     ("research_questions", "max_count"),
+    ("feedback", "readiness_gate"),
 }
 
 RETIRED_KEYS = {
@@ -331,6 +333,42 @@ def paths_value_problem(value: object) -> str | None:
     if ".." in Path(value).parts:
         return "must stay inside the workspace (no `..`)"
     return None
+
+
+GATE_LANGUAGES = ("en", "de")
+
+
+def readiness_gate_problem(value: object) -> str | None:
+    """Why this [feedback.readiness_gate] value cannot be applied, or None.
+    Each language is a leaf of its own, so one may be set alone: the check
+    never matches the phrase, and the unset language keeps its default."""
+    if not isinstance(value, dict):
+        return "must be a table of `en` and `de` phrases"
+    unknown = sorted(set(value) - set(GATE_LANGUAGES))
+    if unknown:
+        return f"unknown key(s) {', '.join(unknown)} — only `en` and `de`"
+    blank = [lang for lang in GATE_LANGUAGES
+             if lang in value and not (isinstance(value[lang], str) and value[lang].strip())]
+    if blank:
+        return f"`{blank[0]}` must be a non-empty phrase"
+    return None
+
+
+def readiness_gate_findings(overrides: dict) -> list[Finding]:
+    """The supervisor feedback's gate wording, read by proposal-supervise and
+    used for no proposal finding; validated here because the check is where
+    a workspace learns that an override is not applied."""
+    if not overridden(overrides, "feedback", "readiness_gate"):
+        return []
+    value = overrides["feedback"]["readiness_gate"]
+    problem = readiness_gate_problem(value)
+    if problem is None:
+        return []
+    return [error(
+        "readiness-gate-invalid",
+        f"guidelines.md: [feedback.readiness_gate] {problem}, not `{value}` — "
+        "the shipped phrases apply",
+    )]
 
 
 def location_value(structure: dict, overrides: dict) -> tuple[str, list[Finding]]:
@@ -2196,6 +2234,7 @@ def check_findings(proposal_path: Path, structure: dict, overrides: dict,
     # before the rules: a key that will not be honoured explains every verdict
     # below it, and reading those first would waste the user's time.
     findings += override_key_findings(overrides)
+    findings += readiness_gate_findings(overrides)
     findings += workspace_findings(proposal_path, structure, overrides,
                                    root if root is not None else Path.cwd(), explicit)
 

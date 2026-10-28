@@ -179,10 +179,12 @@ Feedback on incoming submissions has a skill of its own. `proposal-supervise` ta
 It then drafts the feedback:
 - a verdict;
 - when the plan is too large, two or three lettered ways to cut it to one core, with the choice left to the student;
-- up to five points that block approval, each with its reason, and none when the proposal is ready;
+- up to five points to resolve before the start of the thesis, each with its reason, and none when the proposal is ready;
 - up to five decisions to settle once the thesis starts, marked as no condition for resubmission;
 - what to keep;
 - a plain-language note that an AI assistant prepared it.
+
+The feedback ties its points to the start of the thesis ("vor Start der Arbeit" in German), never to a decision on whether you supervise. If your gate is a different one, such as registration or a board's approval of the topic, set its wording in the `guidelines.md` described below: `[feedback.readiness_gate]` with an `en` and a `de` phrase, either of them alone if you like. The bar for what blocks a proposal stays the same.
 
 Format conventions such as a Gantt chart or a chapter outline stay in your professor-side review; they don't reach the student. Before you see the draft, every claim it makes is checked against its source: claims about the student's text, the papers they cite, and the standards and regulations they invoke. A second assistant that did not write the feedback then re-reads it. Whatever could not be verified is dropped or turned into a question, and the review lists it.
 

@@ -68,6 +68,7 @@ from l1_checks import (
     verdict_seed,
     verdict_supervise_closing,
     verdict_supervise_feedback,
+    verdict_supervise_gate_framing,
     verdict_supervise_literature,
     verdict_supervise_locators,
     verdict_supervise_markup,
@@ -1264,6 +1265,12 @@ async def supervise_l1_markup(_state: TaskState) -> tuple[bool, str]:
     return verdict_supervise_markup(await supervise_feedback_text())
 
 
+@verdict_scorer("supervise_l1_gate")
+async def supervise_l1_gate(_state: TaskState) -> tuple[bool, str]:
+    return verdict_supervise_gate_framing(await supervise_feedback_text(),
+                                          load_closing_note(SKILLS))
+
+
 @verdict_scorer("supervise_l1_locators")
 async def supervise_l1_locators(_state: TaskState) -> tuple[bool, str]:
     return verdict_supervise_locators(
@@ -1286,7 +1293,7 @@ def supervise_feedback(baseline: bool = False) -> Task:
         [supervise_l1_feedback(), supervise_l1_points(), supervise_l1_tier(),
          supervise_l1_no_personal_data(), supervise_l1_pointers(),
          supervise_l1_closing(), supervise_l1_literature(), supervise_l1_substance_only(),
-         supervise_l1_markup(), supervise_l1_locators()],
+         supervise_l1_markup(), supervise_l1_locators(), supervise_l1_gate()],
         baseline=baseline,
         extra_skill_files={
             S01_SUBMISSION: str(fixture_dir("s01-raw-email") / S01_SUBMISSION),
@@ -1319,7 +1326,7 @@ def supervise_ready(baseline: bool = False) -> Task:
         "question.",
         [supervise_l1_feedback(), supervise_l1_points(), supervise_l1_tier(),
          supervise_l1_pointers(), supervise_l1_closing(), supervise_l1_markup(),
-         supervise_ready_l1_block()],
+         supervise_ready_l1_block(), supervise_l1_gate()],
         baseline=baseline,
         files=stage_files("f28-open-decisions", "proposal-supervise",
                           sources={SUBMITTED_PROPOSAL: READINESS_PROPOSAL}),

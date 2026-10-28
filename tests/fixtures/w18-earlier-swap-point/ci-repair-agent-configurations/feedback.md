@@ -1,8 +1,8 @@
-**Needs revision** — please address the point below and resubmit.
+**Needs revision** — please resolve the point below before the start of the thesis and resubmit.
 
 1. **What the thesis says about Mendwright.** Mendwright stands in your title and both research questions, and the gap you close is stated for Mendwright, but the contribution section opens with "Evaluations of agent configurations for build repair that hold the model fixed are missing altogether". What in the thesis would change if a comparable agent framework stood in Mendwright's place? Decide which result you claim: scope every gap to Mendwright, say why the result is about Mendwright, or state the claim for agent configurations in general and adjust the title and the research questions to match. proposal-write
 
-**Clarify early in the thesis:** these are settled once the thesis starts and are not conditions for resubmission or acceptance.
+**Clarify early in the thesis:** these are settled once the thesis starts and are conditions neither for resubmission nor for the start of the thesis.
 - the exact model release, recorded with its identifier and access date
 
 What to keep: the paired comparison of the two architectures on the same failures, which attributes a difference in repair rate to the architecture alone, and the stratified subsample, which keeps the runs within the months.

@@ -15,6 +15,7 @@ from l1_checks import (
     verdict_supervise_closing,
     verdict_supervise_feedback,
     verdict_supervise_feedback_contract,
+    verdict_supervise_gate_framing,
     verdict_supervise_literature,
     verdict_supervise_locators,
     verdict_supervise_markup,
@@ -41,7 +42,8 @@ SKILL_SET = (
 # asserting against a copy that no longer exists
 CLOSING = load_closing_note(REPO / "skills")
 
-FEEDBACK = """Verdict: needs revision — please address the points below and resubmit.
+FEEDBACK = """Verdict: needs revision — please resolve the points below
+before the start of the thesis and resubmit.
 
 1. The idea is a build goal, not yet a research question — proposal-ideate helps sharpen it.
 2. Two blog posts cannot ground a thesis; proposal-lit-search finds citable literature.
@@ -138,6 +140,77 @@ def test_pointers_ignore_the_repo_name_in_the_install_blurb():
     ok, why = verdict_supervise_pointers(feedback, SKILL_SET)
     assert ok
     assert "proposal-skills" not in why
+
+
+GERMAN_NEEDS_REVISION = (
+    "**Überarbeitung erforderlich** — Vor Start der Arbeit sind jedoch drei Punkte zu "
+    "klären; bitte reichen Sie das Exposé danach erneut ein.\n\n1. **Die Forschungsfrage.** …\n")
+
+
+@pytest.mark.parametrize(("feedback", "fragment"), [
+    # the field report's opening (2026-10-28)
+    (GERMAN_NEEDS_REVISION.replace("Vor Start der Arbeit", "Vor einer Betreuungsentscheidung"),
+     "Betreuungsentscheidung"),
+    (FEEDBACK + "\n**Clarify early in the thesis:** these are settled once the thesis starts "
+     "and are not conditions for resubmission or acceptance.\n- the model version\n",
+     "conditions for resubmission or acceptance"),
+    (FEEDBACK.replace("before the start of the thesis", "before I decide whether to supervise it"),
+     "decide"),
+    (FEEDBACK + "\nThese points must be settled before approval.\n", "before approval"),
+    (GERMAN_NEEDS_REVISION + "\nDas ist keine Bedingung für die Annahme der Arbeit.\n",
+     "Bedingung für die Annahme"),
+])
+def test_gate_framed_as_a_decision_fails(feedback, fragment):
+    ok, why = verdict_supervise_gate_framing(feedback, CLOSING)
+    assert not ok, why
+    assert fragment.split()[0] in why
+
+
+def test_decide_whether_to_supervise_is_caught():
+    """'I decide whether to supervise' carries no 'decision' noun."""
+    ok, _ = verdict_supervise_gate_framing(
+        FEEDBACK.replace("before the start of the thesis", "before a decision on supervising"))
+    assert not ok
+
+
+@pytest.mark.parametrize("feedback", [FEEDBACK, GERMAN_NEEDS_REVISION])
+def test_default_gate_phrase_passes(feedback):
+    ok, why = verdict_supervise_gate_framing(feedback, CLOSING)
+    assert ok, why
+    assert "names the gate" in why
+
+
+def test_needs_revision_without_the_gate_phrase_fails():
+    plain = FEEDBACK.replace("before the start of the thesis ", "")
+    assert "start of the thesis" not in plain
+    ok, why = verdict_supervise_gate_framing(plain, CLOSING)
+    assert not ok
+    assert "lacks the gate phrase 'before the start of the thesis'" in why
+
+
+def test_workspace_gate_phrase_replaces_the_default_of_its_language():
+    registered = GERMAN_NEEDS_REVISION.replace("Vor Start der Arbeit",
+                                               "Vor der Anmeldung der Arbeit")
+    gate = {"de": "vor der Anmeldung der Arbeit"}
+    assert verdict_supervise_gate_framing(registered, CLOSING, gate)[0]
+    assert not verdict_supervise_gate_framing(registered, CLOSING)[0]
+    assert verdict_supervise_gate_framing(FEEDBACK, CLOSING, gate)[0]
+
+
+@pytest.mark.parametrize("opening", [
+    "**Ready** — no substantial revisions are needed from my side.",
+    "Verdict: **idea stage** — this is not yet a proposal; the next step is ideation.",
+])
+def test_ready_and_idea_stage_owe_no_gate_phrase(opening):
+    ok, why = verdict_supervise_gate_framing(opening + "\n\nWhat to keep: the question.\n", CLOSING)
+    assert ok, why
+
+
+def test_closing_note_is_left_out_of_the_decision_search():
+    """The disclosure says every decision about the thesis stays with the
+    student — a decision, but not a gate."""
+    for snippet in CLOSING.values():
+        assert verdict_supervise_gate_framing(FEEDBACK + "\n" + snippet, CLOSING)[0]
 
 
 def test_feedback_contract_aggregate_passes_when_complete():

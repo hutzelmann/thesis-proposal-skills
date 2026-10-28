@@ -29,7 +29,7 @@ The skill SHALL accept a raw student submission in any form it is handed — PDF
 
 The skill SHALL derive findings from the same sources the student-facing skills use — the mechanical check and the content-level review rubric, judged against the workspace guidelines override where one exists — and SHALL NOT introduce a separate quality rubric of its own; choosing which findings reach the student is curation, not a separate bar. The review file SHALL classify every finding as the guidance's readiness classification and the review skill do — proposal blockers, clarify early in the thesis, optional refinements, each blocker with its reason for being settled before approval and each clarify-early item with its deferral record. The feedback's numbered points SHALL be blockers only: at most five, the ones that most block a viable thesis, each phrased as a direction rather than a prescribed fix, and none when no blocker stands.
 
-Clarify-early items MAY reach the feedback in one short unnumbered block placed after the points and before the strengths, in ready and needs-revision feedback alike and never at idea stage: a run-in label — "Clarify early in the thesis" in English, "Früh in der Arbeit zu klären" in German — then at most five items, one line each, stated as settled once the thesis starts and not as conditions for resubmission or acceptance. The block SHALL NOT promise a meeting or any other supervisor action. Optional refinements SHALL stay in the review.
+Clarify-early items MAY reach the feedback in one short unnumbered block placed after the points and before the strengths, in ready and needs-revision feedback alike and never at idea stage: a run-in label — "Clarify early in the thesis" in English, "Früh in der Arbeit zu klären" in German — then at most five items, one line each, stated as settled once the thesis starts and not as conditions for resubmission or the readiness gate. The block SHALL NOT promise a meeting or any other supervisor action. Optional refinements SHALL stay in the review.
 
 Findings about format and the toolchain's document conventions — author, supervisor or company data, a work plan or Gantt chart, a chapter outline, the length of the timeline, page counts, section names, the style of reference links — SHALL stay in the professor-side review file and SHALL NOT reach the feedback, unless the workspace guidelines explicitly ask for them in the feedback. Language quality SHALL become a point only when it blocks understanding of the substance.
 
@@ -560,3 +560,34 @@ A re-run the professor asks for over an earlier run's review or feedback for the
 #### Scenario: Redo keeps the earlier points on record
 - **WHEN** the earlier review and feedback files are overwritten by the redo
 - **THEN** their points survive inside the new review's earlier-round section
+
+### Requirement: Readiness gate named by its workspace phrase
+The feedback SHALL name the point by which its blocking points are to be resolved with the readiness-gate phrase in the feedback's language — the workspace `guidelines.md` value where one applies, else "before the start of the thesis" in English and "vor Start der Arbeit" in German — in the needs-revision opening and in the clarify-early line. Beyond that phrase the feedback SHALL frame no gate: no decision to supervise, accept or approve the thesis.
+
+#### Scenario: German needs-revision opening
+- **WHEN** a German submission's feedback takes the needs-revision tier and the workspace sets no readiness-gate phrase
+- **THEN** the opening says the points are to be resolved "vor Start der Arbeit", and the feedback contains no "Betreuungsentscheidung" and no other decision on supervising, accepting or approving the thesis
+
+#### Scenario: English needs-revision opening
+- **WHEN** an English submission's feedback takes the needs-revision tier and the workspace sets no readiness-gate phrase
+- **THEN** the opening says the points are to be resolved "before the start of the thesis", and no sentence makes them conditions of a supervision, acceptance or approval decision
+
+#### Scenario: Clarify-early line names the gate
+- **WHEN** the feedback carries the clarify-early block
+- **THEN** its line says the items are settled once the thesis starts and are conditions neither for resubmission nor for the point the gate phrase names, and it does not mention acceptance
+
+#### Scenario: Workspace phrase for one language
+- **WHEN** the workspace `guidelines.md` sets `[feedback.readiness_gate] de = "vor der Anmeldung der Arbeit"` and nothing for `en`
+- **THEN** German feedback in that workspace uses "vor der Anmeldung der Arbeit" where it would have used the default, and English feedback keeps "before the start of the thesis"
+
+#### Scenario: Workspace phrase that itself names a decision
+- **WHEN** the workspace sets a German phrase "vor einer Betreuungsentscheidung"
+- **THEN** the feedback uses that phrase as configured, and frames the gate in no other way
+
+#### Scenario: Invalid workspace value
+- **WHEN** the workspace sets `[feedback.readiness_gate]` to a value the check reports as invalid
+- **THEN** the feedback uses the default phrase for its language
+
+#### Scenario: Review keeps the readiness vocabulary
+- **WHEN** the professor-side review states that a ready proposal supports a decision to supervise, or that a blocker must be resolved before approval
+- **THEN** the review keeps that wording, and none of it reaches the feedback

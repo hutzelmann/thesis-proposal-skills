@@ -255,6 +255,13 @@
   "paths": {
     "proposals": "."
   },
+  "_feedback_comment": "Supervisor feedback wording, not proposal skeleton: read by proposal-supervise, validated by the check, used for no proposal finding. readiness_gate is the phrase, per language and with its preposition, by which the feedback names the point its blocking points must be resolved by. The default is the start of the thesis because it ties the gate to no supervision, acceptance or approval decision; a workspace may set either language alone.",
+  "feedback": {
+    "readiness_gate": {
+      "en": "before the start of the thesis",
+      "de": "vor Start der Arbeit"
+    }
+  },
   "_length_comment": "Estimation constants only, not semantic data: checks estimate rendered pages as body words / words_per_page and warn above page_limit. The substance and density rules stay prose in guidelines.md.",
   "length": {
     "page_limit": 5,

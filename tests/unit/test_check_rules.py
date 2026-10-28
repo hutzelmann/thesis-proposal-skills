@@ -212,6 +212,43 @@ def test_invalid_branch_is_named_and_not_applied(branch, needle):
     assert rules_of(findings) == ["methodology-branch-invalid"]
 
 
+@pytest.mark.parametrize("gate", [
+    {"en": "before the thesis is registered", "de": "vor der Anmeldung der Arbeit"},
+    {"de": "vor der Anmeldung der Arbeit"},
+])
+def test_readiness_gate_phrases_are_accepted(gate):
+    """Either language alone: the unset one keeps its shipped phrase."""
+    overrides = {"feedback": {"readiness_gate": gate}}
+    assert check.override_key_findings(overrides) == []
+    assert check.readiness_gate_findings(overrides) == []
+
+
+@pytest.mark.parametrize(("gate", "needle"), [
+    ("vor Start der Arbeit", "must be a table"),
+    ({"de": "  "}, "`de` must be a non-empty phrase"),
+    ({"en": 3}, "`en` must be a non-empty phrase"),
+    ({"fr": "avant le début"}, "unknown key(s) fr"),
+])
+def test_invalid_readiness_gate_is_named_and_not_applied(gate, needle):
+    [finding] = check.readiness_gate_findings({"feedback": {"readiness_gate": gate}})
+    assert finding.rule == "readiness-gate-invalid"
+    assert needle in finding.message
+    assert "[feedback.readiness_gate]" in finding.message
+
+
+def test_misspelled_readiness_gate_is_an_unknown_key():
+    overrides = {"feedback": {"gate": {"en": "before registration"}}}
+    assert rules_of(check.override_key_findings(overrides)) == ["override-key-unknown"]
+    assert check.readiness_gate_findings(overrides) == []
+
+
+def test_readiness_gate_changes_no_proposal_finding(tmp_path):
+    proposal = write_proposal(tmp_path, "p", CLEAN)
+    gate = {"feedback": {"readiness_gate": {"de": "vor der Anmeldung der Arbeit"}}}
+    assert check.check_findings(proposal, STRUCTURE, gate, tmp_path) == \
+        check.check_findings(proposal, STRUCTURE, {}, tmp_path)
+
+
 def test_methodology_rule_is_silent_when_the_workspace_overrides_the_sections():
     """An overridden section list replaces the closed set, so the canonical
     methodology rules no longer apply."""
@@ -896,6 +933,7 @@ COVERED_BY_UNIT_TESTS = {
     "override-key-unknown",
     "methodology-branch-invalid",
     "paths-proposals-invalid",
+    "readiness-gate-invalid",
     "proposal-misplaced",
     # no fixture stops a rename halfway; test_check_placement.py does
     "proposal-folder-mismatch",
