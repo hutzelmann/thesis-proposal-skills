@@ -255,6 +255,7 @@ from l1_checks import (
     verdict_sources_untouched,
     verdict_supervise_expected_tier,
     verdict_supervise_feedback_contract,
+    verdict_supervise_length_reported,
     verdict_supervise_pass_listed,
     verdict_supervise_point_count,
     verdict_supervise_point_kept,
@@ -515,6 +516,19 @@ SCENARIOS = {
         "feedback": True,
         "swap": "decorative",
         "blockers": 1,
+        "helpers": 1,
+        "request": READINESS_SUPERVISE_REQUEST,
+    },
+    # f29's text in a workspace with its own length target, low enough to bite,
+    # so a target that was never read shows in the wrap-up (testing-harness
+    # spec: Configured feedback length coverage)
+    "supervise_configured_length": {
+        "fixture": "w20-configured-length",
+        "skill": "proposal-supervise",
+        "proposal": F28,
+        "sources": {**SUBMITTED_AT_ROOT, "guidelines.md": "guidelines.md"},
+        "feedback": True,
+        "length_target": 400,
         "helpers": 1,
         "request": READINESS_SUPERVISE_REQUEST,
     },
@@ -2019,6 +2033,9 @@ def supervise_verdict(scenario: dict, ws: Path,
     if scenario.get("blockers"):
         results += [verdict_review_blocker_records(review, expected=scenario["blockers"]),
                     verdict_supervise_point_count(feedback, scenario["blockers"])]
+    if scenario.get("length_target"):
+        results.append(verdict_supervise_length_reported(final_text(events or []),
+                                                         scenario["length_target"]))
     results += swap_verdicts(scenario, ws, review, feedback)
     failed = [reason for ok, reason in results if not ok]
     if failed:

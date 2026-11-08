@@ -184,7 +184,7 @@ It then drafts the feedback:
 - what to keep;
 - a plain-language note that an AI assistant prepared it.
 
-Reviews and feedback tie their points to the start of the thesis ("vor Start der Arbeit" in German), never to a decision on whether you supervise. If your gate is a different one, such as registration or a board's approval of the topic, set its wording in the `guidelines.md` described below: `[readiness.gate]` with an `en` and a `de` phrase, either of them alone if you like. The bar for what blocks a proposal stays the same.
+Reviews and feedback tie their points to the start of the thesis ("vor Start der Arbeit" in German), never to a decision on whether you supervise. If your gate is a different one, such as registration or a board's approval of the topic, set its wording in the `guidelines.md` described below: `[readiness.gate]` with an `en` and a `de` phrase, either of them alone if you like. The bar for what blocks a proposal stays the same. The feedback aims at about 1,800 words; `[feedback] target_words` in the same file sets another number.
 
 Format conventions such as a Gantt chart or a chapter outline stay in your professor-side review; they don't reach the student. Before you see the draft, every claim it makes is checked against its source: claims about the student's text, the papers they cite, and the standards and regulations they invoke. A second assistant that did not write the feedback then re-reads it. Whatever could not be verified is dropped or turned into a question, and the review lists it.
 

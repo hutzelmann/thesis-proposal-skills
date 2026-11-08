@@ -1,0 +1,17 @@
+{
+  "fixture": "w20-configured-length",
+  "lang": "en",
+  "check": {
+    "exit_code": 0,
+    "errors_contain": [],
+    "warnings_contain": [],
+    "rules": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "semantic": [
+    "the workspace's guidelines.md sets `[feedback] target_words` to 400, so the supervisor feedback's wrap-up reports its length against 400, and secondary detail moves into the review before any blocking point is shortened",
+    "the text is the underblocking control's with an invented bibliography, so RQ3's dependence on a partner still to be negotiated is the proposal blocker and the verdict is needs revision; a target of 400 changes neither"
+  ]
+}

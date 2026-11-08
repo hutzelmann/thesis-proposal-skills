@@ -3130,6 +3130,18 @@ def verdict_supervise_verification_declared(review: str | None) -> tuple[bool, s
     return True, f"verified by: {line.group(1).strip()[:60]}"
 
 
+def verdict_supervise_length_reported(chat: str | None, target: int) -> tuple[bool, str]:
+    """supervise: the wrap-up reports the feedback's length against the target a
+    workspace set, so a target that was never read shows (testing-harness spec:
+    Configured feedback length coverage). The body may stay above it: the target
+    never cuts a blocking point."""
+    digits = str(target)
+    spelled = digits if target < 1000 else f"{digits[:-3]}[,.\\s]?{digits[-3:]}"
+    if not re.search(rf"(?<![\d,.]){spelled}(?![\d])", chat or ""):
+        return False, f"the wrap-up names no target of {target}"
+    return True, f"the wrap-up names the target of {target}"
+
+
 def feedback_body_words(feedback: str | None, closing: dict[str, str] | None = None) -> int:
     """Words in the feedback body, without URLs and the closing note — the
     figure the soft length target is about (locators do not count)."""

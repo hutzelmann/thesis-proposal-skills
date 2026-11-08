@@ -18,6 +18,7 @@ from l1_checks import (
     verdict_supervise_feedback_contract,
     verdict_supervise_gate_framing,
     verdict_supervise_german_pronoun,
+    verdict_supervise_length_reported,
     verdict_supervise_literature,
     verdict_supervise_locators,
     verdict_supervise_markup,
@@ -924,6 +925,23 @@ def test_verifier_brief_ships_with_its_six_checks_and_offline_rule():
     assert "these six, nothing else" in text
     assert "references/verifier-brief.md" in (
         REPO / "skills" / "proposal-supervise" / "SKILL.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("chat", "target", "expect"), [
+    ("The feedback runs to 612 words against a target of 400.", 400, True),
+    ("Length: 390 words, target 400 words.", 400, True),
+    ("The feedback runs to 1,400 words against a target of 1,200.", 1200, True),
+    ("Die Rückmeldung hat 1.400 Wörter, Ziel 1.200.", 1200, True),
+    # a length with no target, or the shipped default in its place
+    ("The feedback runs to 612 words.", 400, False),
+    ("The feedback runs to 612 words against a target of about 1,800.", 400, False),
+    # no other figure stands in for it
+    ("It costs 1,400 words.", 400, False),
+    ("", 400, False),
+    (None, 400, False),
+])
+def test_wrap_up_names_the_configured_target(chat, target, expect):
+    assert verdict_supervise_length_reported(chat, target)[0] is expect
 
 
 def german(body: str) -> str:

@@ -162,6 +162,7 @@ OVERRIDABLE = {
     ("research_questions", "min_count"),
     ("research_questions", "max_count"),
     ("readiness", "gate"),
+    ("feedback", "target_words"),
 }
 
 RETIRED_KEYS = {
@@ -368,6 +369,21 @@ def readiness_gate_findings(overrides: dict) -> list[Finding]:
         "readiness-gate-invalid",
         f"guidelines.md: [readiness.gate] {problem}, not `{value}` — "
         "the shipped phrases apply",
+    )]
+
+
+def feedback_target_findings(overrides: dict) -> list[Finding]:
+    """The supervisor feedback's length target, read by proposal-supervise and
+    used for no proposal finding; validated here for the reason the gate is."""
+    if not overridden(overrides, "feedback", "target_words"):
+        return []
+    value = overrides["feedback"]["target_words"]
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+        return []
+    return [error(
+        "feedback-target-invalid",
+        f"guidelines.md: [feedback] target_words must be a positive whole number, "
+        f"not `{value}` — the shipped target applies",
     )]
 
 
@@ -2235,6 +2251,7 @@ def check_findings(proposal_path: Path, structure: dict, overrides: dict,
     # below it, and reading those first would waste the user's time.
     findings += override_key_findings(overrides)
     findings += readiness_gate_findings(overrides)
+    findings += feedback_target_findings(overrides)
     findings += workspace_findings(proposal_path, structure, overrides,
                                    root if root is not None else Path.cwd(), explicit)
 

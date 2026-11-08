@@ -108,7 +108,7 @@ The feedback SHALL carry light markup at most — bold runs, plain numbered or l
 
 Every source the feedback names that the submitted proposal does not already cite SHALL carry a locator that resolved in this run: a `https://doi.org/` URL for a paper, and the issuing body's official page for a standard or a regulation. A source the proposal already cites needs no locator. Locators SHALL NOT count toward the feedback's length.
 
-The feedback body SHALL aim at about 1,200 words, not counting locators and the closing note. Above that, detail SHALL move into the professor-side review before any blocking point is shortened, and the chat wrap-up SHALL report the length. The target is advisory: it SHALL NOT cut a blocking point.
+The feedback body SHALL aim at the length target, not counting locators and the closing note. Above that, detail SHALL move into the professor-side review before any blocking point is shortened, and the chat wrap-up SHALL report the length. The target is advisory: it SHALL NOT cut a blocking point.
 
 The feedback SHALL close with a single closing note, maintained as a shared verbatim snippet in English and German and quoted whole into the feedback in the language of the submission. The closing note SHALL be one paragraph that both discloses in plain language that the feedback was prepared with an AI assistant and that every decision about the thesis stays with the student, and points at the skill installation source, noting that the guide there assumes no prior AI-assistant experience. The disclosure SHALL claim no more than that: in particular no claim that the assistant follows the program's guidelines. The closing note SHALL join the two through availability only — that tools of the same kind are freely available — and SHALL NOT name specific assistants, quote install commands, or prescribe the student's next step.
 
@@ -671,3 +671,26 @@ Feedback that refers to the student's schedule SHALL name the plan's phase, with
 #### Scenario: Date on record
 - **WHEN** the review's verification section is written
 - **THEN** it carries a `Verified on:` line (German `Geprüft am:`) with the date, under the `Verified by:` line
+
+### Requirement: Feedback length target
+The length target SHALL be the value of `[feedback] target_words` in the workspace `guidelines.md` that governs the proposal, when that value is a positive whole number, and otherwise about 1,800 words. The chat wrap-up SHALL report the feedback's length beside the target it used.
+
+#### Scenario: No workspace target
+- **WHEN** no workspace `guidelines.md` sets the key and a draft body runs to 1,400 words
+- **THEN** nothing moves into the review for length, and the wrap-up reports 1,400 words against a target of about 1,800
+
+#### Scenario: Short feedback stays short
+- **WHEN** no workspace `guidelines.md` sets the key and the curated points, clarify-early items and strengths come to 600 words
+- **THEN** the feedback carries those 600 words, since the target is room and not a length to reach
+
+#### Scenario: Workspace sets a shorter target
+- **WHEN** the workspace `guidelines.md` sets `[feedback] target_words = 1200` and a draft body runs to 1,400 words
+- **THEN** secondary detail moves into the review first, no blocking point is shortened, and the wrap-up reports the final length against a target of 1,200
+
+#### Scenario: Workspace sets a longer target
+- **WHEN** the workspace `guidelines.md` sets `[feedback] target_words = 2500` and a draft body runs to 2,200 words
+- **THEN** nothing moves into the review for length, and the wrap-up reports 2,200 words against a target of 2,500
+
+#### Scenario: Invalid workspace target
+- **WHEN** the workspace sets the key to a value that is not a positive whole number
+- **THEN** the feedback aims at about 1,800 words, and the wrap-up names the check's configuration error

@@ -247,6 +247,34 @@ def test_misspelled_readiness_gate_is_an_unknown_key(overrides):
     assert check.readiness_gate_findings(overrides) == []
 
 
+def test_the_feedback_target_is_accepted():
+    overrides = {"feedback": {"target_words": 1200}}
+    assert check.override_key_findings(overrides) == []
+    assert check.feedback_target_findings(overrides) == []
+    assert check.feedback_target_findings({}) == []
+
+
+@pytest.mark.parametrize("value", ["1200", 0, -1, 1.5, True, [1200]])
+def test_invalid_feedback_target_is_named_and_not_applied(value):
+    [finding] = check.feedback_target_findings({"feedback": {"target_words": value}})
+    assert finding.rule == "feedback-target-invalid"
+    assert "[feedback] target_words" in finding.message
+    assert "the shipped target applies" in finding.message
+
+
+def test_misspelled_feedback_key_is_an_unknown_key():
+    overrides = {"feedback": {"words": 1200}}
+    assert rules_of(check.override_key_findings(overrides)) == ["override-key-unknown"]
+    assert check.feedback_target_findings(overrides) == []
+
+
+def test_feedback_target_changes_no_proposal_finding(tmp_path):
+    proposal = write_proposal(tmp_path, "p", CLEAN)
+    target = {"feedback": {"target_words": 1200}}
+    assert check.check_findings(proposal, STRUCTURE, target, tmp_path) == \
+        check.check_findings(proposal, STRUCTURE, {}, tmp_path)
+
+
 def test_readiness_gate_changes_no_proposal_finding(tmp_path):
     proposal = write_proposal(tmp_path, "p", CLEAN)
     gate = {"readiness": {"gate": {"de": "vor der Anmeldung der Arbeit"}}}

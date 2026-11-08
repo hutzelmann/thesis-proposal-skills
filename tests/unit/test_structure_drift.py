@@ -76,6 +76,17 @@ def test_readiness_definition_and_guard_held_in_the_prose(sentence):
     assert sentence in PROSE
 
 
+def test_supervise_states_the_shipped_feedback_target():
+    """testing-harness: Configured feedback length coverage. The skill says the
+    number so a reader needs no JSON; the two stay equal."""
+    target = STRUCTURE["feedback"]["target_words"]
+    text = " ".join((SUPERVISE / "SKILL.md").read_text(encoding="utf-8").split())
+    assert f"else about {target:,} words of body" in text
+    customize = (SUPERVISE.parent / "proposal-customize" / "SKILL.md").read_text(encoding="utf-8")
+    assert f"target_words = {target} " in customize
+    assert f"The default is {target:,}." in customize
+
+
 def test_guidelines_name_the_default_gate_of_structure_json():
     phrase = STRUCTURE["readiness"]["gate"]["en"]
     assert f'"{phrase.capitalize()}" names the default gate.' in PROSE
