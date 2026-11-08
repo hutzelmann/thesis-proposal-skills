@@ -1,6 +1,6 @@
 ---
 name: proposal-ideate
-description: Socratic development of a thesis idea — refine a vague topic into an academically grounded starting point scoped to the study program and target research group, keep durable session notes, and seed the proposal file. Use when the user has a rough idea, does not know what to write about or their research questions yet, wants to talk a topic through or weigh whether it is worth pursuing, asks where to start, or wants to resume an earlier ideation session.
+description: Socratic development of a thesis idea — refine a vague topic into a grounded starting point scoped to study program and research group, keep session notes, and seed the proposal. Use when the user has a rough idea, does not know what to write about or their research questions yet, wants to talk a topic through or weigh whether it is worth pursuing, asks where to start, or wants to resume an earlier ideation session. Load it before opening a paper the student brings; it reads only part.
 license: MIT
 metadata:
   version: 0.9.0
