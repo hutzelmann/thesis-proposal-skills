@@ -59,8 +59,8 @@ references:
   issued:
     year: 2021
   title: Dimensional Types for Scientific Computing
-  container-title: Example Journal of Programming Languages
-  DOI: 10.xxxx/zzzz1
+  container-title: Jarnvik Journal of Programming Languages
+  DOI: 10.88888/j6w8narc
 - id: Vogel23Static
   type: paper-conference
   author:
@@ -69,8 +69,8 @@ references:
   issued:
     year: 2023
   title: Static Detection of Unit Errors in Numerical Code
-  container-title: Proceedings of the Example Conference on Static Analysis
-  DOI: 10.xxxx/zzzz2
+  container-title: Proceedings of the Zellberg Conference on Static Analysis
+  DOI: 10.88888/rns74tyf
 - id: Roth24Runtime
   type: article-journal
   author:
@@ -79,8 +79,8 @@ references:
   issued:
     year: 2024
   title: Runtime Unit Checking and Its Overhead
-  container-title: Example Journal of Empirical Software Engineering
-  DOI: 10.xxxx/zzzz3
+  container-title: Talvenor Journal of Empirical Software Engineering
+  DOI: 10.88888/jwb3dekp
 - id: Klein20Calculi
   type: paper-conference
   author:
@@ -89,6 +89,6 @@ references:
   issued:
     year: 2020
   title: Calculi for Dimensional Analysis in Typed Languages
-  container-title: Proceedings of the Example Symposium on Types
-  DOI: 10.xxxx/zzzz4
+  container-title: Proceedings of the Talvenor Symposium on Types
+  DOI: 10.88888/kauvz8zq
 ---

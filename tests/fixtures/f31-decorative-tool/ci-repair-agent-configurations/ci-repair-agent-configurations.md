@@ -76,8 +76,8 @@ references:
   issued:
     year: 2024
   title: A Benchmark of Reproducible Continuous Integration Build Failures
-  container-title: Proceedings of the Example Conference on Mining Software Repositories
-  DOI: 10.xxxx/xx41
+  container-title: Proceedings of the Westerfell Conference on Mining Software Repositories
+  DOI: 10.88888/kccy3bmg
 - id: Lindgren24Taxonomy
   type: article-journal
   author:
@@ -86,8 +86,8 @@ references:
   issued:
     year: 2024
   title: A Taxonomy of Continuous Integration Build Failures
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xx42
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/qm5w3skz
 - id: Bauer25Agents
   type: paper-conference
   author:
@@ -96,8 +96,8 @@ references:
   issued:
     year: 2025
   title: Agents that Fix Builds
-  container-title: Proceedings of the Example Conference on Software Engineering
-  DOI: 10.xxxx/xx51
+  container-title: Proceedings of the Caldrisse Conference on Software Engineering
+  DOI: 10.88888/k3x53xc5
 - id: Chen26Repair
   type: article-journal
   author:
@@ -106,8 +106,8 @@ references:
   issued:
     year: 2026
   title: Repair Quality Beyond Passing Tests
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xx61
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/cfutwp3d
 - id: Haddad25Overfit
   type: paper-conference
   author:
@@ -116,8 +116,8 @@ references:
   issued:
     year: 2025
   title: Overfitting Patches in Automated Program Repair Revisited
-  container-title: Proceedings of the Example Conference on Software Testing
-  DOI: 10.xxxx/xx53
+  container-title: Proceedings of the Caldrisse Conference on Software Testing
+  DOI: 10.88888/ke9b3hcb
 - id: Moreau25Planner
   type: paper-conference
   author:
@@ -126,8 +126,8 @@ references:
   issued:
     year: 2025
   title: Planner and Executor Agents for Code Changes
-  container-title: Proceedings of the Example Workshop on Language Models for Code
-  DOI: 10.xxxx/xx52
+  container-title: Proceedings of the Korvald Workshop on Language Models for Code
+  DOI: 10.88888/m2zrzccf
 - id: Sato26Logs
   type: paper-conference
   author:
@@ -136,8 +136,8 @@ references:
   issued:
     year: 2026
   title: Long Build Logs as Context for Code Agents
-  container-title: Proceedings of the Example Conference on Software Maintenance
-  DOI: 10.xxxx/xx62
+  container-title: Proceedings of the Westerfell Conference on Software Maintenance
+  DOI: 10.88888/k3khxxad
 - id: Rossi26Context
   type: article-journal
   author:
@@ -146,8 +146,8 @@ references:
   issued:
     year: 2026
   title: How Much Context Do Code Agents Use
-  container-title: Journal of Example Machine Learning Research
-  DOI: 10.xxxx/xx63
+  container-title: Jarnvik Journal of Machine Learning Research
+  DOI: 10.88888/k6pqr77b
 - id: Novak26Leakage
   type: paper-conference
   author:
@@ -156,6 +156,6 @@ references:
   issued:
     year: 2026
   title: Benchmark Contamination in Code Language Models
-  container-title: Proceedings of the Example Conference on Machine Learning Evaluation
-  DOI: 10.xxxx/xx64
+  container-title: Proceedings of the Lunderby Conference on Machine Learning Evaluation
+  DOI: 10.88888/tj6uwkvp
 ---

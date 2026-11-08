@@ -48,7 +48,7 @@ Schreiben                                 Woche 13-16
 
 Literatur
 
-[1] Brandl, T., Okoye, C. Test case prioritization: a survey of techniques and evaluation measures. Musterstadt Journal of Software Verification 14(2), 2019, S. 41-88.
-[2] Haverkamp, L., Dietz, M., Sommer, A. Comparing prioritization techniques with the APFD measure. Nordmark Transactions on Test Engineering 9(4), 2017, S. 201-223.
-[3] Tessmer, J., Lindholm, S., Varga, P. History-based test prioritization for continuous integration. Proceedings of the Workshop on Lean Regression Practice, 2020, S. 15-26.
-[4] Nakashima, R., Fehr, K. Reinforcement learning for test ordering in build pipelines. Proceedings of the Conference on Applied Pipeline Engineering, 2022, S. 88-99.
+[1] Brandl, T., Okoye, C. Test case prioritization: a survey of techniques and evaluation measures. Zellberg Journal of Software Verification 14(2), 2019, S. 41-88.
+[2] Haverkamp, L., Dietz, M., Sommer, A. Comparing prioritization techniques with the APFD measure. Talvenor Transactions on Test Engineering 9(4), 2017, S. 201-223.
+[3] Tessmer, J., Lindholm, S., Varga, P. History-based test prioritization for continuous integration. Proceedings of the Korvald Workshop on Lean Regression Practice, 2020, S. 15-26.
+[4] Nakashima, R., Fehr, K. Reinforcement learning for test ordering in build pipelines. Proceedings of the Talvenor Conference on Applied Pipeline Engineering, 2022, S. 88-99.

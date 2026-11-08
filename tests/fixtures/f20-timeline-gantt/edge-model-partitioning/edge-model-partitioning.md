@@ -63,10 +63,10 @@ references:
   - family: Rivera
     given: L.
   title: A survey of split inference for constrained devices
-  container-title: Example Computing Surveys
+  container-title: Caldrisse Computing Surveys
   issued:
     year: 2023
-  DOI: 10.5555/example.rivera23
+  DOI: 10.88888/emv6ag7q
 - id: Vogel26Partiti
   type: article-journal
   author:
@@ -75,18 +75,18 @@ references:
   - family: Haas
     given: T.
   title: Partitioning runtimes for on-device inference
-  container-title: Example Transactions on Embedded Systems
+  container-title: Varnholt Transactions on Embedded Systems
   issued:
     year: 2026
-  DOI: 10.5555/example.vogel26
+  DOI: 10.88888/w4qqpvnu
 - id: Nakamura25EnergyA
   type: paper-conference
   author:
   - family: Nakamura
     given: S.
   title: Energy-aware split points under simulated links
-  container-title: Proceedings of the Example Conference on Mobile Systems
+  container-title: Proceedings of the Quernby Conference on Mobile Systems
   issued:
     year: 2025
-  DOI: 10.5555/example.nakamura25
+  DOI: 10.88888/rc8zk586
 ---

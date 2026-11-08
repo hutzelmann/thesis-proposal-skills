@@ -53,8 +53,8 @@ references:
   issued:
     year: 2023
   title: Adaptive Routing under Link-Quality Fluctuations in Mesh Networks
-  container-title: Proceedings of the Example Conference on Networked Systems
-  DOI: 10.xxxx/xxxx6
+  container-title: Proceedings of the Talvenor Conference on Networked Systems
+  DOI: 10.88888/wdsgngyy
 - id: Klein24Mesh
   type: article-journal
   author:
@@ -63,6 +63,6 @@ references:
   issued:
     year: 2024
   title: Mesh Network Performance in Dense Deployments
-  container-title: Journal of Example Communication Networks
-  DOI: 10.xxxx/xxxx7
+  container-title: Fennmark Journal of Communication Networks
+  DOI: 10.88888/eqs7gq94
 ---

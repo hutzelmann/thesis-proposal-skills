@@ -67,8 +67,8 @@ references:
   issued:
     year: 2024
   title: Benchmarking Log Anomaly Detection at Scale
-  container-title: Proceedings of the Example Conference on Software Engineering
-  DOI: 10.xxxx/xx24
+  container-title: Proceedings of the Caldrisse Conference on Software Engineering
+  DOI: 10.88888/kf27hkf9
 - id: Lindqvist25Deep
   type: article-journal
   author:
@@ -77,8 +77,8 @@ references:
   issued:
     year: 2025
   title: Deep Sequence Models for System Log Analysis
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xx25
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/hpzgh35m
 - id: Okoro26Evolution
   type: paper-conference
   author:
@@ -87,6 +87,6 @@ references:
   issued:
     year: 2026
   title: How Production Log Formats Evolve
-  container-title: Proceedings of the Example Conference on Systems Operations
-  DOI: 10.xxxx/xx26
+  container-title: Proceedings of the Zellberg Conference on Systems Operations
+  DOI: 10.88888/uzavsm5p
 ---

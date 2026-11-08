@@ -4,14 +4,14 @@
 
 ## Introduction to the Topic
 
-Serverless platforms execute application logic as short-lived functions and bill per invocation [@Farahani23Energy].
+Serverless platforms execute application logic as short-lived functions, and providers provision instances to meet each function's latency requirements [@Li23Golgi].
 Providers keep large pools of pre-warmed workers idle so that cold starts stay rare, which wastes energy at scale.
 Data centers already consume a notable share of global electricity, so idle capacity is both an environmental and an economic concern [@Okafor24Carbon].
 This thesis investigates how placement decisions on serverless platforms can reduce energy consumption without violating latency expectations.
 
 ## Contribution to the State-of-the-Art
 
-Current serverless schedulers optimize latency and utilization and treat energy as a byproduct [@Farahani23Energy].
+Current serverless schedulers minimize provisioning cost under latency requirements and treat energy as a byproduct [@Li23Golgi].
 Carbon-aware load shifting moves batch jobs across time and regions but ignores the millisecond scale of function invocations [@Okafor24Carbon].
 @Weiss25Proportional propose energy-proportional container pools, yet evaluate them only under synthetic uniform load.
 This work contributes a scheduler that co-locates invocations based on measured per-function power profiles.
@@ -30,7 +30,7 @@ The research focus lies on the trade-off between idle energy, cold-start latency
 ### Previous Work
 
 The prototype extends an open-source serverless runtime through its pluggable scheduler interface.
-Energy readings come from the hosts' exposed power counters, following the profiling approach of @Farahani23Energy.
+Energy readings come from the hosts' exposed power counters, and per-function runtime metrics follow the set identified by @Li23Golgi.
 Load generation replays publicly available invocation traces with an established workload replay tool.
 
 ### Requirements
@@ -53,17 +53,23 @@ The thesis starts in October 2027 and is submitted in March 2028.
 
 ---
 references:
-- id: Farahani23Energy
+- id: Li23Golgi
   type: paper-conference
   author:
-  - family: Farahani
-    given: S.
-  - family: Bergstrom
-    given: T.
+  - family: Li
+    given: Suyi
+  - family: Wang
+    given: Wei
+  - family: Yang
+    given: Jun
+  - family: Chen
+    given: Guangzhen
+  - family: Lu
+    given: Daohe
   issued:
     year: 2023
-  title: Energy Profiling of Serverless Function Runtimes
-  container-title: Proceedings of the ACM Symposium on Cloud Computing
+  title: "Golgi: Performance-Aware, Resource-Efficient Function Scheduling for Serverless Computing"
+  container-title: Proceedings of the 2023 ACM Symposium on Cloud Computing
   DOI: 10.1145/3620678.3624645
 - id: Okafor24Carbon
   type: article-journal
@@ -75,8 +81,8 @@ references:
   issued:
     year: 2024
   title: Carbon-Aware Load Shifting for Batch Workloads in Geo-Distributed Data Centers
-  container-title: IEEE Transactions on Sustainable Computing
-  DOI: 10.1109/TSUSC.2024.3371245
+  container-title: Korvald Transactions on Sustainable Computing
+  DOI: 10.88888/krtw6zuj
 - id: Weiss25Proportional
   type: article-journal
   author:
@@ -87,6 +93,6 @@ references:
   issued:
     year: 2025
   title: Proportional Energy Management for Container Pools
-  container-title: Journal of Cluster Computing
-  DOI: 10.1007/s10586-025-04412-8
+  container-title: Fennmark Journal of Cluster Computing
+  DOI: 10.88888/srsx4bvf
 ---

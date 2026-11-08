@@ -63,8 +63,8 @@ references:
   issued:
     year: 2023
   title: Kryptische Fehlermeldungen im Programmierunterricht
-  container-title: Tagungsband der Beispielkonferenz für Informatikdidaktik
-  DOI: 10.xxxx/xxx20
+  container-title: Tagungsband der Varnholt-Konferenz für Informatikdidaktik
+  DOI: 10.88888/pyc5jzf3
 - id: Nowak22Novice
   type: article-journal
   author:
@@ -73,8 +73,8 @@ references:
   issued:
     year: 2022
   title: Novice Programmers and Compiler Error Messages
-  container-title: Journal of Example Computing Education
-  DOI: 10.xxxx/xxx21
+  container-title: Dorvane Journal of Computing Education
+  DOI: 10.88888/z5pe28au
 - id: Keller24Messages
   type: paper-conference
   author:
@@ -83,6 +83,6 @@ references:
   issued:
     year: 2024
   title: Messages that Teach — Design Guidelines for Compiler Diagnostics
-  container-title: Proceedings of the Example Conference on Programming Education
-  DOI: 10.xxxx/xxx22
+  container-title: Proceedings of the Quernby Conference on Programming Education
+  DOI: 10.88888/kgj62jq7
 ---

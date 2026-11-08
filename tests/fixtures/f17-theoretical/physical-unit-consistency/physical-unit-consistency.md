@@ -62,8 +62,8 @@ references:
   issued:
     year: 2021
   title: Unit Faults in Scientific Software — An Empirical Study
-  container-title: Journal of Example Software Engineering
-  DOI: 10.xxxx/xxx30
+  container-title: Brennvik Journal of Software Engineering
+  DOI: 10.88888/k497m3hw
 - id: Brandt22Typing
   type: paper-conference
   author:
@@ -72,8 +72,8 @@ references:
   issued:
     year: 2022
   title: Typing Physical Dimensions in Numerical Programs
-  container-title: Proceedings of the Example Conference on Programming Languages
-  DOI: 10.xxxx/xxx31
+  container-title: Proceedings of the Talvenor Conference on Programming Languages
+  DOI: 10.88888/b6x6uk29
 - id: Marek19Abelian
   type: article-journal
   author:
@@ -82,6 +82,6 @@ references:
   issued:
     year: 2019
   title: Abelian Group Unification for Dimension Type Inference
-  container-title: Journal of Example Type Systems
-  DOI: 10.xxxx/xxx32
+  container-title: Westerfell Journal of Type Systems
+  DOI: 10.88888/k6asnena
 ---

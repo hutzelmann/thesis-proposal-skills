@@ -66,8 +66,8 @@ references:
   issued:
     year: 2023
   title: Visual Analytics for Industrial Time Series Monitoring
-  container-title: Proceedings of the Example Conference on Visualization
-  DOI: 10.1109/VISEX.2023.00184
+  container-title: Proceedings of the Brennvik Conference on Visualization
+  DOI: 10.88888/v5crq88q
 - id: Iyer25Anomaly
   type: article-journal
   author:
@@ -78,8 +78,8 @@ references:
   issued:
     year: 2025
   title: Anomaly Attribution for Multivariate Sensor Streams
-  container-title: Journal of Data Science Examples
-  DOI: 10.1007/s41060-025-00712-3
+  container-title: Varnholt Journal of Data Science
+  DOI: 10.88888/znbmstm7
 - id: Duarte24Human
   type: paper-conference
   author:
@@ -88,6 +88,6 @@ references:
   issued:
     year: 2024
   title: Human-in-the-Loop Labeling of Industrial Sensor Faults
-  container-title: Proceedings of the Example Conference on Human Factors in Computing
-  DOI: 10.1145/3613904.3642178
+  container-title: Proceedings of the Brennvik Conference on Human Factors in Computing
+  DOI: 10.88888/kw27bm36
 ---

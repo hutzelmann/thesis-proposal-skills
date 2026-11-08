@@ -61,8 +61,8 @@ references:
   issued:
     year: 2024
   title: Trends in Software Engineering Research
-  container-title: Journal of Software Engineering Examples
-  DOI: 10.xxxx/yyy01
+  container-title: Varnholt Journal of Software Engineering
+  DOI: 10.88888/rv4zgmjd
 - id: Fischer23Survey
   type: paper-conference
   author:
@@ -71,8 +71,8 @@ references:
   issued:
     year: 2023
   title: A Survey of Machine Learning in Software Engineering
-  container-title: Proceedings of the Example Software Engineering Conference
-  DOI: 10.xxxx/yyy02
+  container-title: Proceedings of the Varnholt Software Engineering Conference
+  DOI: 10.88888/dshs8jq5
 - id: Novak25Methods
   type: article-journal
   author:
@@ -81,6 +81,6 @@ references:
   issued:
     year: 2025
   title: Practical Methods for Intelligent Software Analysis
-  container-title: Journal of Applied Computing Examples
-  DOI: 10.xxxx/yyy03
+  container-title: Lunderby Journal of Applied Computing
+  DOI: 10.88888/ahut8xm2
 ---

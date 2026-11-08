@@ -66,8 +66,8 @@ references:
   issued:
     year: 2023
   title: Detecting Flaky Test Failures from Build Histories
-  container-title: Proceedings of the Example Conference on Software Testing
-  DOI: 10.xxxx/xxx30
+  container-title: Proceedings of the Caldrisse Conference on Software Testing
+  DOI: 10.88888/umvdweab
 - id: Silva24Trust
   type: article-journal
   author:
@@ -76,8 +76,8 @@ references:
   issued:
     year: 2024
   title: Developer Trust in Continuous Integration Signals
-  container-title: Journal of Example Software Practice
-  DOI: 10.xxxx/xxx31
+  container-title: Fennmark Journal of Software Practice
+  DOI: 10.88888/wnrm84vs
 - id: Weber24Coding
   type: article-journal
   author:
@@ -86,6 +86,6 @@ references:
   issued:
     year: 2024
   title: Coding Reliability in Qualitative Software Engineering Research
-  container-title: Journal of Example Empirical Methods
-  DOI: 10.xxxx/xxx32
+  container-title: Fennmark Journal of Empirical Methods
+  DOI: 10.88888/kc3ewtam
 ---

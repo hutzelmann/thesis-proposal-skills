@@ -64,8 +64,8 @@ references:
   issued:
     year: 2024
   title: Policy-as-Code for Continuous Compliance Auditing
-  container-title: Journal of Example Cloud Engineering
-  DOI: 10.xxxx/xxxx3
+  container-title: Westerfell Journal of Cloud Engineering
+  DOI: 10.88888/k35mkebr
 - id: Tanaka23Drift
   type: paper-conference
   author:
@@ -74,8 +74,8 @@ references:
   issued:
     year: 2023
   title: Drift Detection in Infrastructure-as-Code Repositories
-  container-title: Proceedings of the Example Conference on Cloud Computing
-  DOI: 10.xxxx/xxxx4
+  container-title: Proceedings of the Talvenor Conference on Cloud Computing
+  DOI: 10.88888/kz7jgsrd
 - id: Osei25Benchmarks
   type: article-journal
   author:
@@ -84,6 +84,6 @@ references:
   issued:
     year: 2025
   title: Benchmarks for Automated Cloud Configuration Audits
-  container-title: Journal of Example Systems Security
-  DOI: 10.xxxx/xxxx5
+  container-title: Brennvik Journal of Systems Security
+  DOI: 10.88888/c75cmz3b
 ---

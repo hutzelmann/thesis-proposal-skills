@@ -60,8 +60,8 @@ references:
   issued:
     year: 2023
   title: Barriers to the First Contribution in Open Source Projects
-  container-title: Journal of Example Software Engineering Studies
-  DOI: 10.xxxx/xxxx1
+  container-title: Quernby Journal of Software Engineering Studies
+  DOI: 10.88888/kgb74nvb
 - id: Okonkwo25Formats
   type: paper-conference
   author:
@@ -70,8 +70,8 @@ references:
   issued:
     year: 2025
   title: Documentation Formats Newcomers Meet in Practice
-  container-title: Proceedings of the Example Conference on Collaborative Software
-  DOI: 10.xxxx/xxxx2
+  container-title: Proceedings of the Fennmark Conference on Collaborative Software
+  DOI: 10.88888/k2wk2w4b
 - id: Serrano24Sampling
   type: article-journal
   author:
@@ -80,8 +80,8 @@ references:
   issued:
     year: 2024
   title: Recruiting Student Participants for Software Engineering Experiments
-  container-title: Journal of Example Empirical Methods
-  DOI: 10.xxxx/xxxx3
+  container-title: Fennmark Journal of Empirical Methods
+  DOI: 10.88888/kbcp2jmq
 - id: Halvorsen24Kernel
   type: article-journal
   author:
@@ -90,6 +90,6 @@ references:
   issued:
     year: 2024
   title: Scheduling Latency in Preemptible Kernels - A Measurement Study
-  container-title: Journal of Example Systems Measurement
-  DOI: 10.xxxx/xxxx4
+  container-title: Fennmark Journal of Systems Measurement
+  DOI: 10.88888/waxya3xb
 ---

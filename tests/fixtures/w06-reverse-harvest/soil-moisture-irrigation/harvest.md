@@ -93,8 +93,8 @@ Prototype implementation, evaluated in a field trial. The thesis calls it
 
 ## References, with where each was cited
 
-- Rivera23Survey — introduction and related work. L. Rivera, "A survey of smart irrigation control", 2023, DOI 10.5555/example-rivera.
-- Tanaka22Sensors — method chapter (the sensing approach the prototype builds on). H. Tanaka, "Low-cost soil moisture sensing", 2022, DOI 10.5555/example-tanaka.
-- Okafor21Drift — introduction and related work (drift as a known problem), then again in the results discussion. C. Okafor, "Calibration drift in field sensor networks", 2021, DOI 10.5555/example-okafor.
-- Lindqvist24Yield — results discussion only, to explain an unexpected yield figure. M. Lindqvist, "Yield variation under deficit irrigation", 2024, DOI 10.5555/example-lindqvist.
-- Baumgartner20Timetables — results discussion only, comparing against reported timetable practice. S. Baumgartner, "Fixed irrigation timetables in practice", 2020, DOI 10.5555/example-baumgartner.
+- Rivera23Survey — introduction and related work. L. Rivera, "A survey of smart irrigation control", 2023, DOI 10.88888/kgknv2qw.
+- Tanaka22Sensors — method chapter (the sensing approach the prototype builds on). H. Tanaka, "Low-cost soil moisture sensing", 2022, DOI 10.88888/k55ucu6m.
+- Okafor21Drift — introduction and related work (drift as a known problem), then again in the results discussion. C. Okafor, "Calibration drift in field sensor networks", 2021, DOI 10.88888/ah25aa2f.
+- Lindqvist24Yield — results discussion only, to explain an unexpected yield figure. M. Lindqvist, "Yield variation under deficit irrigation", 2024, DOI 10.88888/wuqgqgkv.
+- Baumgartner20Timetables — results discussion only, comparing against reported timetable practice. S. Baumgartner, "Fixed irrigation timetables in practice", 2020, DOI 10.88888/uvs5p3dk.

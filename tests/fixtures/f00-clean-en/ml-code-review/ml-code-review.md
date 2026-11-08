@@ -64,8 +64,8 @@ references:
   issued:
     year: 2024
   title: Generic Title
-  container-title: Journal Name
-  DOI: 10.xxxx/xxxxx
+  container-title: Brennvik Journal of Software Engineering
+  DOI: 10.88888/wpvrr9fw
 - id: Miller23Review
   type: paper-conference
   author:
@@ -74,8 +74,8 @@ references:
   issued:
     year: 2023
   title: Static Analysis Meets Code Review Practice
-  container-title: Proceedings of the Example Conference on Software Engineering
-  DOI: 10.xxxx/xxxx1
+  container-title: Proceedings of the Caldrisse Conference on Software Engineering
+  DOI: 10.88888/ujgwwcuy
 - id: Chen25Learning
   type: article-journal
   author:
@@ -84,6 +84,6 @@ references:
   issued:
     year: 2025
   title: Learning Review Relevance from Repository History
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xxxx2
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/n93p8rav
 ---

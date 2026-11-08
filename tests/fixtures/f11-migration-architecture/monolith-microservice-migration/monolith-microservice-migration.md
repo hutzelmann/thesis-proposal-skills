@@ -73,8 +73,8 @@ references:
   issued:
     year: 2023
   title: Migration Strategies for Legacy Enterprise Systems
-  container-title: Example Journal of Software Evolution
-  DOI: 10.xxxx/yyyy1
+  container-title: Fennmark Journal of Software Evolution
+  DOI: 10.88888/kjzhcfw5
 - id: Lang24Decomposition
   type: paper-conference
   author:
@@ -83,8 +83,8 @@ references:
   issued:
     year: 2024
   title: Decomposition of Monolithic Systems via Coupling Analysis
-  container-title: Proceedings of the Example Conference on Software Architecture
-  DOI: 10.xxxx/yyyy2
+  container-title: Proceedings of the Dorvane Conference on Software Architecture
+  DOI: 10.88888/kqr72qkf
 - id: Neumann22Strangler
   type: paper-conference
   author:
@@ -93,8 +93,8 @@ references:
   issued:
     year: 2022
   title: Strangler-Based Migration in Industrial Case Studies
-  container-title: Proceedings of the Example Symposium on Software Maintenance
-  DOI: 10.xxxx/yyyy3
+  container-title: Proceedings of the Lunderby Symposium on Software Maintenance
+  DOI: 10.88888/kdkzf7pk
 - id: StratoMesh25Guide
   type: webpage
   author:

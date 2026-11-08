@@ -6,7 +6,7 @@
       given: Lena
   issued:
     date-parts: [[2025]]
-  container-title: Journal of Synthetic Software Engineering
+  container-title: Zellberg Journal of Software Engineering
 - id: Pellworm24Budget
   type: paper-conference
   title: Token budgets for tool-using repair agents
@@ -15,4 +15,4 @@
       given: Jonas
   issued:
     date-parts: [[2024]]
-  container-title: Proceedings of the Workshop on Imaginary Agents
+  container-title: Proceedings of the Brennvik Workshop on Agents

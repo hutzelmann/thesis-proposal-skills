@@ -35,8 +35,8 @@ references:
   issued:
     year: 2023
   title: Smart Metering in Privathaushalten und Verbrauchstransparenz
-  container-title: Zeitschrift für Beispielhafte Energieinformatik
-  DOI: 10.xxxx/xxxx3
+  container-title: Korvald Zeitschrift für Energieinformatik
+  DOI: 10.88888/v89479fe
 - id: Fischer24Feedback
   type: paper-conference
   author:
@@ -45,8 +45,8 @@ references:
   issued:
     year: 2024
   title: Feedback-Systeme und ihr Einfluss auf das Verbrauchsverhalten
-  container-title: Tagungsband der Beispielkonferenz Mensch und Energie
-  DOI: 10.xxxx/xxxx4
+  container-title: Tagungsband der Zellberg-Konferenz Mensch und Energie
+  DOI: 10.88888/mx9e8khs
 - id: Braun22Visual
   type: article-journal
   author:
@@ -55,6 +55,6 @@ references:
   issued:
     year: 2022
   title: Visualisierung von Zeitreihendaten im Wohnumfeld
-  container-title: Journal für Angewandte Beispielinformatik
-  DOI: 10.xxxx/xxxx5
+  container-title: Brennvik Journal für Angewandte Informatik
+  DOI: 10.88888/fdr24y5w
 ---

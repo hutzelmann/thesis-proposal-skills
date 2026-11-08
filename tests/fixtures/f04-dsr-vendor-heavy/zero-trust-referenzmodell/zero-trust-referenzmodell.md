@@ -119,8 +119,8 @@ references:
   issued:
     year: 2023
   title: Zero Trust Maturity in Large Enterprises
-  container-title: Proceedings of the Example Conference on Enterprise Security
-  DOI: 10.xxxx/xxxx4
+  container-title: Proceedings of the Jarnvik Conference on Enterprise Security
+  DOI: 10.88888/r3vpdkq5
 - id: Krause22Identity
   type: article-journal
   author:
@@ -129,8 +129,8 @@ references:
   issued:
     year: 2022
   title: Identity Infrastructure Migration Patterns
-  container-title: Journal of Example Security Engineering
-  DOI: 10.xxxx/xxxx5
+  container-title: Zellberg Journal of Security Engineering
+  DOI: 10.88888/ha37dv8z
 - id: Weber24Migration
   type: article-journal
   author:
@@ -139,6 +139,6 @@ references:
   issued:
     year: 2024
   title: Migration Planning for Security Architectures
-  container-title: Example Journal of Systems Architecture
-  DOI: 10.xxxx/xxxx6
+  container-title: Quernby Journal of Systems Architecture
+  DOI: 10.88888/trx284db
 ---

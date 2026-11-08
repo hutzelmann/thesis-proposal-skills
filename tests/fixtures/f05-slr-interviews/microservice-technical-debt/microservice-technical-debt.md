@@ -64,8 +64,8 @@ references:
   issued:
     year: 2021
   title: Technical Debt in Service-Oriented Systems — A Mapping Study
-  container-title: Proceedings of the Example Conference on Software Architecture
-  DOI: 10.xxxx/xxxx3
+  container-title: Proceedings of the Dorvane Conference on Software Architecture
+  DOI: 10.88888/bx8kam2t
 - id: Okafor23Managing
   type: article-journal
   author:
@@ -74,8 +74,8 @@ references:
   issued:
     year: 2023
   title: Managing Architectural Debt in Microservice Migrations
-  container-title: Journal of Example Systems and Software
-  DOI: 10.xxxx/xxxx4
+  container-title: Zellberg Journal of Systems and Software
+  DOI: 10.88888/fh6qxyrw
 - id: Lind24Empirical
   type: article-journal
   author:
@@ -84,8 +84,8 @@ references:
   issued:
     year: 2024
   title: Empirical Studies of Architectural Technical Debt — State and Challenges
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xxxx5
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/fnk2mmfm
 - id: Sato25Guidelines
   type: article-journal
   author:
@@ -94,6 +94,6 @@ references:
   issued:
     year: 2025
   title: Guidelines for Systematic Reviews in Software Architecture Research
-  container-title: Example Computing Surveys
-  DOI: 10.xxxx/xxxx6
+  container-title: Caldrisse Computing Surveys
+  DOI: 10.88888/dvc3ssnx
 ---

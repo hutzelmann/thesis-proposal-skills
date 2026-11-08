@@ -2,7 +2,7 @@
 
 Erika Musterfrau and Max Mustermann, Example University of Applied Sciences
 
-Proceedings of the Example Workshop on Operations Engineering (EWOE 2025), pages 1–10
+Proceedings of the Varnholt Workshop on Operations Engineering (VWOE 2025), pages 1–10
 
 ## Abstract
 
@@ -56,8 +56,8 @@ Redundant alerts in microservice operations follow the dependency graph more tha
 
 ## References
 
-[1] A. Beispiel. On-call load in small operations teams. Example Journal of Operations, 12(3):45–60, 2023.
+[1] A. Bergqvist. On-call load in small operations teams. Talvenor Journal of Operations, 12(3):45–60, 2023.
 
-[2] B. Muster and C. Probe. Grouping alerts by label similarity. In Proceedings of the Example Conference on Service Reliability, pages 101–112, 2022.
+[2] B. Moreno and C. Pereira. Grouping alerts by label similarity. In Proceedings of the Quernby Conference on Service Reliability, pages 101–112, 2022.
 
-[3] D. Exempel. Root-cause localisation from traces in microservice systems. Example Transactions on Distributed Software, 8(1):1–24, 2024.
+[3] D. Ostrowski. Root-cause localisation from traces in microservice systems. Dorvane Transactions on Distributed Software, 8(1):1–24, 2024.

@@ -66,8 +66,8 @@ references:
   issued:
     year: 2025
   title: "Flaky Failures at Scale: An Analysis of 1.2 Million Continuous-Integration Runs"
-  container-title: Journal of Example Software Engineering Studies
-  DOI: 10.xxxx/w08-01
+  container-title: Quernby Journal of Software Engineering Studies
+  DOI: 10.88888/kresa3xd
 - id: Brandt24Rerun
   type: paper-conference
   author:
@@ -76,8 +76,8 @@ references:
   issued:
     year: 2024
   title: "Rerun Budgets and the Detection of Flaky Tests"
-  container-title: Proceedings of the Example Conference on Software Testing
-  DOI: 10.xxxx/w08-02
+  container-title: Proceedings of the Caldrisse Conference on Software Testing
+  DOI: 10.88888/wx42ea2r
 - id: Okafor23Static
   type: paper-conference
   author:
@@ -88,8 +88,8 @@ references:
   issued:
     year: 2023
   title: "Static Features for Predicting Flaky Tests"
-  container-title: Proceedings of the Example Conference on Software Maintenance
-  DOI: 10.xxxx/w08-03
+  container-title: Proceedings of the Westerfell Conference on Software Maintenance
+  DOI: 10.88888/vpy2mz6t
 - id: Sanz23Vocabulary
   type: paper-conference
   author:
@@ -98,8 +98,8 @@ references:
   issued:
     year: 2023
   title: "Vocabulary of Flaky Tests Revisited"
-  container-title: Proceedings of the Example Workshop on Test Automation
-  DOI: 10.xxxx/w08-04
+  container-title: Proceedings of the Zellberg Workshop on Test Automation
+  DOI: 10.88888/aajh3utk
 - id: Wexler22Order
   type: paper-conference
   author:
@@ -110,8 +110,8 @@ references:
   issued:
     year: 2022
   title: "Order-Dependent Tests in Large Test Suites"
-  container-title: Proceedings of the Example Conference on Software Testing
-  DOI: 10.xxxx/w08-05
+  container-title: Proceedings of the Caldrisse Conference on Software Testing
+  DOI: 10.88888/hghmnb69
 - id: Hagen24Quarantine
   type: article-journal
   author:
@@ -120,8 +120,8 @@ references:
   issued:
     year: 2024
   title: "Quarantine Practices for Flaky Tests in Industrial Pipelines"
-  container-title: Journal of Example Software Practice
-  DOI: 10.xxxx/w08-06
+  container-title: Fennmark Journal of Software Practice
+  DOI: 10.88888/whxp3cm9
 - id: Moreau23Survey
   type: paper-conference
   author:
@@ -132,8 +132,8 @@ references:
   issued:
     year: 2023
   title: "Survey of Developers on Triaging Flaky Failures"
-  container-title: Proceedings of the Example Conference on Human Aspects of Software Engineering
-  DOI: 10.xxxx/w08-07
+  container-title: Proceedings of the Fennmark Conference on Human Aspects of Software Engineering
+  DOI: 10.88888/kmwd24mf
 - id: Takeda24Root
   type: article-journal
   author:
@@ -142,8 +142,8 @@ references:
   issued:
     year: 2024
   title: "Root Causes of Flaky Tests: A Taxonomy"
-  container-title: Journal of Example Software Engineering Studies
-  DOI: 10.xxxx/w08-08
+  container-title: Quernby Journal of Software Engineering Studies
+  DOI: 10.88888/kvfc6aw6
 - id: Ferreira25Cost
   type: paper-conference
   author:
@@ -152,8 +152,8 @@ references:
   issued:
     year: 2025
   title: "Cost of Reruns in Continuous Integration"
-  container-title: Proceedings of the Example Conference on Software Engineering in Practice
-  DOI: 10.xxxx/w08-09
+  container-title: Proceedings of the Fennmark Conference on Software Engineering in Practice
+  DOI: 10.88888/kchc6trk
 - id: Novak24Transfer
   type: article-journal
   author:
@@ -164,8 +164,8 @@ references:
   issued:
     year: 2024
   title: "Transfer of Defect Predictors Across Projects"
-  container-title: Journal of Example Empirical Software Engineering
-  DOI: 10.xxxx/w08-10
+  container-title: Quernby Journal of Empirical Software Engineering
+  DOI: 10.88888/px3pgr93
 - id: Iqbal25Benchmark
   type: dataset
   author:
@@ -174,6 +174,6 @@ references:
   issued:
     year: 2025
   title: "Benchmark of Labelled Flaky Tests"
-  publisher: Example Research Data Repository
-  DOI: 10.xxxx/w08-11
+  publisher: Korvald Research Data Repository
+  DOI: 10.88888/gpv5xgmx
 ---

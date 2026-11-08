@@ -68,8 +68,8 @@ references:
   issued:
     year: 2022
   title: Predicting Release Readiness from Historical Defect Data
-  container-title: Journal of Example Software Engineering
-  DOI: 10.xxxx/xxx20
+  container-title: Brennvik Journal of Software Engineering
+  DOI: 10.88888/mh9s4heu
 - id: Novak23Signals
   type: paper-conference
   author:
@@ -78,8 +78,8 @@ references:
   issued:
     year: 2023
   title: What Practitioners Look at Before Shipping
-  container-title: Proceedings of the Example Conference on Software Practice
-  DOI: 10.xxxx/xxx21
+  container-title: Proceedings of the Korvald Conference on Software Practice
+  DOI: 10.88888/smfppv7k
 - id: Weber24Coding
   type: article-journal
   author:
@@ -88,6 +88,6 @@ references:
   issued:
     year: 2024
   title: Coding Reliability in Qualitative Software Engineering Research
-  container-title: Journal of Example Empirical Methods
-  DOI: 10.xxxx/xxx22
+  container-title: Fennmark Journal of Empirical Methods
+  DOI: 10.88888/e6fhcr4z
 ---

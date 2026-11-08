@@ -59,8 +59,8 @@ references:
   issued:
     year: 2024
   title: Pipeline Telemetry in Industrial Continuous Integration
-  container-title: Journal of Example Software Delivery
-  DOI: 10.xxxx/xxxx7
+  container-title: Talvenor Journal of Software Delivery
+  DOI: 10.88888/f3qbbek9
 - id: Ferreira23Telemetry
   type: paper-conference
   author:
@@ -69,8 +69,8 @@ references:
   issued:
     year: 2023
   title: Telemetry Aggregation for Delivery Teams
-  container-title: Proceedings of the Example Conference on Software Operations
-  DOI: 10.xxxx/xxxx8
+  container-title: Proceedings of the Lunderby Conference on Software Operations
+  DOI: 10.88888/pvrwrmek
 - id: Ibarra25Failures
   type: article-journal
   author:
@@ -79,6 +79,6 @@ references:
   issued:
     year: 2025
   title: Classifying Build Failures from Log Evidence
-  container-title: Journal of Example Empirical Software Engineering
-  DOI: 10.xxxx/xxxx9
+  container-title: Quernby Journal of Empirical Software Engineering
+  DOI: 10.88888/e8pdp9us
 ---

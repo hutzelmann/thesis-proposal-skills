@@ -76,7 +76,7 @@ references:
   issued:
     year: 2024
   title: A Benchmark of Reproducible Continuous Integration Build Failures
-  container-title: Proceedings of the Nordmark Symposium on Build Failure Data
+  container-title: Proceedings of the Dorvane Symposium on Build Failure Data
 - id: Lindgren24Taxonomy
   type: article-journal
   author:
@@ -85,7 +85,7 @@ references:
   issued:
     year: 2024
   title: A Taxonomy of Continuous Integration Build Failures
-  container-title: Musterstadt Journal of Empirical Build Research
+  container-title: Korvald Journal of Empirical Build Research
 - id: Bauer25Agents
   type: paper-conference
   author:
@@ -94,7 +94,7 @@ references:
   issued:
     year: 2025
   title: Agents that Fix Builds
-  container-title: Proceedings of the Nordmark Conference on Repair Agents
+  container-title: Proceedings of the Lunderby Conference on Repair Agents
 - id: Chen26Repair
   type: article-journal
   author:
@@ -103,7 +103,7 @@ references:
   issued:
     year: 2026
   title: Repair Quality Beyond Passing Tests
-  container-title: Musterstadt Journal of Empirical Build Research
+  container-title: Korvald Journal of Empirical Build Research
 - id: Haddad25Overfit
   type: paper-conference
   author:
@@ -112,7 +112,7 @@ references:
   issued:
     year: 2025
   title: Overfitting Patches in Automated Program Repair Revisited
-  container-title: Proceedings of the Nordmark Workshop on Patch Quality
+  container-title: Proceedings of the Fennmark Workshop on Patch Quality
 - id: Moreau25Planner
   type: paper-conference
   author:
@@ -121,7 +121,7 @@ references:
   issued:
     year: 2025
   title: Planner and Executor Agents for Code Changes
-  container-title: Proceedings of the Musterstadt Workshop on Agent Planning
+  container-title: Proceedings of the Fennmark Workshop on Agent Planning
 - id: Sato26Logs
   type: paper-conference
   author:
@@ -130,7 +130,7 @@ references:
   issued:
     year: 2026
   title: Long Build Logs as Context for Code Agents
-  container-title: Proceedings of the Nordmark Conference on Build Maintenance
+  container-title: Proceedings of the Fennmark Conference on Build Maintenance
 - id: Rossi26Context
   type: article-journal
   author:
@@ -139,7 +139,7 @@ references:
   issued:
     year: 2026
   title: How Much Context Do Code Agents Use
-  container-title: Nordmark Transactions on Agent Context
+  container-title: Talvenor Transactions on Agent Context
 - id: Novak26Leakage
   type: paper-conference
   author:
@@ -148,5 +148,5 @@ references:
   issued:
     year: 2026
   title: Benchmark Contamination in Code Language Models
-  container-title: Proceedings of the Musterstadt Symposium on Benchmark Quality
+  container-title: Proceedings of the Caldrisse Symposium on Benchmark Quality
 ---

@@ -60,8 +60,8 @@ references:
   issued:
     year: 2024
   title: Auditing Machine Learning Documentation Against the EU AI Act
-  container-title: Proceedings of the Example Conference on AI Governance
-  DOI: 10.xxxx/xxx10
+  container-title: Proceedings of the Varnholt Conference on AI Governance
+  DOI: 10.88888/e4b5wdyp
 - id: Iyer25Prompting
   type: article-journal
   author:
@@ -70,8 +70,8 @@ references:
   issued:
     year: 2025
   title: Prompting Strategies for Regulatory Information Extraction
-  container-title: Journal of Example Legal Informatics
-  DOI: 10.xxxx/xxx11
+  container-title: Varnholt Journal of Legal Informatics
+  DOI: 10.88888/kze78mcc
 - id: Beck23Compliance
   type: article-journal
   author:
@@ -80,6 +80,6 @@ references:
   issued:
     year: 2023
   title: Compliance Checking of Technical Documentation — A Survey
-  container-title: Example Computing Surveys
-  DOI: 10.xxxx/xxx12
+  container-title: Caldrisse Computing Surveys
+  DOI: 10.88888/u8j2xuww
 ---

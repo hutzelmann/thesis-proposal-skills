@@ -2,9 +2,9 @@
 
 Kept at the student's request. All entries are invented for this fixture.
 
-- Halvorsen, M. (2024). Retry outcomes as a flakiness signal in continuous integration. Journal of Synthetic Software Engineering.
-- Lindqvist, A. and Moreau, P. (2025). Log-based triage of failing builds. Proceedings of the Workshop on Imaginary Agents.
-- Okafor, T. (2023). Interpretable rankings for on-call queues. Synthetic Transactions on Software Maintenance.
+- Halvorsen, M. (2024). Retry outcomes as a flakiness signal in continuous integration. Zellberg Journal of Software Engineering.
+- Lindqvist, A. and Moreau, P. (2025). Log-based triage of failing builds. Proceedings of the Brennvik Workshop on Agents.
+- Okafor, T. (2023). Interpretable rankings for on-call queues. Caldrisse Transactions on Software Maintenance.
 
 ---
 references:
@@ -16,7 +16,7 @@ references:
       given: M.
   issued:
     date-parts: [[2024]]
-  container-title: Journal of Synthetic Software Engineering
+  container-title: Zellberg Journal of Software Engineering
 - id: Lindqvist25Triage
   type: paper-conference
   title: Log-based triage of failing builds
@@ -27,7 +27,7 @@ references:
       given: P.
   issued:
     date-parts: [[2025]]
-  container-title: Proceedings of the Workshop on Imaginary Agents
+  container-title: Proceedings of the Brennvik Workshop on Agents
 - id: Okafor23Rankings
   type: article-journal
   title: Interpretable rankings for on-call queues
@@ -36,5 +36,5 @@ references:
       given: T.
   issued:
     date-parts: [[2023]]
-  container-title: Synthetic Transactions on Software Maintenance
+  container-title: Caldrisse Transactions on Software Maintenance
 ---

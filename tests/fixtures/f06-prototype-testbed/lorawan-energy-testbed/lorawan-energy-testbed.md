@@ -66,8 +66,8 @@ references:
   issued:
     year: 2023
   title: Energy Models for LoRaWAN Class A Devices
-  container-title: Journal of Example Networked Systems
-  DOI: 10.xxxx/xxxx7
+  container-title: Fennmark Journal of Networked Systems
+  DOI: 10.88888/rszajayy
 - id: Petrov22Measuring
   type: paper-conference
   author:
@@ -76,8 +76,8 @@ references:
   issued:
     year: 2022
   title: Measuring Power Draw of Constrained Wireless Nodes
-  container-title: Proceedings of the Example Conference on Embedded Networked Sensing
-  DOI: 10.xxxx/xxxx8
+  container-title: Proceedings of the Korvald Conference on Embedded Networked Sensing
+  DOI: 10.88888/fbmxcsux
 - id: Vogel28Edge
   type: article-journal
   author:
@@ -86,6 +86,6 @@ references:
   issued:
     year: 2028
   title: Edge Energy Profiling for Constrained IoT Devices
-  container-title: Journal of Example Pervasive Computing
-  DOI: 10.xxxx/xxxx9
+  container-title: Korvald Journal of Pervasive Computing
+  DOI: 10.88888/h8u4dtaj
 ---

@@ -67,8 +67,8 @@ references:
   issued:
     year: 2024
   title: Warning Triage Behavior in Continuous Integration
-  container-title: Proceedings of the Example Conference on Software Engineering
-  DOI: 10.xxxx/xxxx7
+  container-title: Proceedings of the Caldrisse Conference on Software Engineering
+  DOI: 10.88888/qav8fshs
 - id: Sato25Explanations
   type: article-journal
   author:
@@ -77,8 +77,8 @@ references:
   issued:
     year: 2025
   title: Explanations for Static Analysis Findings
-  container-title: Journal of Empirical Software Engineering Examples
-  DOI: 10.xxxx/xxxx8
+  container-title: Zellberg Journal of Empirical Software Engineering
+  DOI: 10.88888/p59kjv5p
 - id: Kim26Generating
   type: paper-conference
   author:
@@ -87,6 +87,6 @@ references:
   issued:
     year: 2026
   title: Generating Contextual Warning Messages from Code Change History
-  container-title: Proceedings of the Example Conference on Developer Tools
-  DOI: 10.xxxx/xxxx9
+  container-title: Proceedings of the Varnholt Conference on Developer Tools
+  DOI: 10.88888/s9v5z4bn
 ---

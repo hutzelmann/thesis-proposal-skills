@@ -62,8 +62,8 @@ references:
   issued:
     year: 2022
   title: Deep Classifiers for Network Intrusion Detection at Scale
-  container-title: Journal of Example Network Security
-  DOI: 10.xxxx/xxx10
+  container-title: Zellberg Journal of Network Security
+  DOI: 10.88888/yc4wvmww
 - id: Silva23Survey
   type: article-journal
   author:
@@ -72,8 +72,8 @@ references:
   issued:
     year: 2023
   title: Survey of Explainable Artificial Intelligence Methods
-  container-title: Example Computing Surveys
-  DOI: 10.xxxx/xxx11
+  container-title: Caldrisse Computing Surveys
+  DOI: 10.88888/nkk4sfnq
 - id: Okafor24Trust
   type: paper-conference
   author:
@@ -82,8 +82,8 @@ references:
   issued:
     year: 2024
   title: Trust and Alert Triage in Security Operations Centres
-  container-title: Proceedings of the Example Symposium on Usable Security
-  DOI: 10.xxxx/xxx12
+  container-title: Proceedings of the Westerfell Symposium on Usable Security
+  DOI: 10.88888/kmjg4ccv
 - id: Kummer21Guidelines
   type: article-journal
   author:
@@ -92,6 +92,6 @@ references:
   issued:
     year: 2021
   title: Guidelines for Systematic Reviews in Software Engineering Research
-  container-title: Journal of Example Empirical Methods
-  DOI: 10.xxxx/xxx13
+  container-title: Fennmark Journal of Empirical Methods
+  DOI: 10.88888/k4vk69vm
 ---

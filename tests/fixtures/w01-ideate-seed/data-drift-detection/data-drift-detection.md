@@ -45,6 +45,6 @@ references:
   issued:
     year: 2024
   title: "Drift Detection for Streaming Machine Learning: A Survey of Evaluation Practice"
-  container-title: Proceedings of the Example Conference on Data Stream Mining
-  DOI: 10.1145/3611643.3616310
+  container-title: Proceedings of the Lunderby Conference on Data Stream Mining
+  DOI: 10.88888/k6n2h8yp
 ---

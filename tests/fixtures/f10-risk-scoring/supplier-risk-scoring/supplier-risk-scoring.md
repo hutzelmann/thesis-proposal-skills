@@ -59,8 +59,8 @@ references:
   issued:
     year: 2024
   title: Early Warning Signals for Supplier Disruptions
-  container-title: Journal of Example Supply Chain Research
-  DOI: 10.xxxx/xxxx8
+  container-title: Korvald Journal of Supply Chain Research
+  DOI: 10.88888/n6ay297h
 - id: Novak23Supply
   type: article-journal
   author:
@@ -69,8 +69,8 @@ references:
   issued:
     year: 2023
   title: "Supply Chain Risk Analytics: A Survey"
-  container-title: Journal of Example Operations Management
-  DOI: 10.xxxx/xxxx9
+  container-title: Westerfell Journal of Operations Management
+  DOI: 10.88888/k9waa8z5
 - id: Berg25Scoring
   type: paper-conference
   author:
@@ -79,6 +79,6 @@ references:
   issued:
     year: 2025
   title: Scoring Operational Supplier Risk from Transaction Data
-  container-title: Proceedings of the Example Conference on Business Informatics
-  DOI: 10.xxxx/xxx10
+  container-title: Proceedings of the Dorvane Conference on Business Informatics
+  DOI: 10.88888/ctubgkc2
 ---

@@ -45,7 +45,7 @@ references:
   issued:
     year: 2022
   title: Online Index Advisors
-  DOI: 10.xxxx/yyy1
+  DOI: 10.88888/keprgdx9
 - id: Lee24Index
   type: paper-conference
   author:
@@ -54,7 +54,7 @@ references:
   issued:
     year: 2024
   title: Index Tuning Revisited
-  DOI: 10.xxxx/yyy2
+  DOI: 10.88888/qbtjcwfn
 - id: Lee24Index
   type: paper-conference
   author:
@@ -63,5 +63,5 @@ references:
   issued:
     year: 2024
   title: Index Tuning Revisited (duplicate)
-  DOI: 10.xxxx/yyy2
+  DOI: 10.88888/qbtjcwfn
 ---

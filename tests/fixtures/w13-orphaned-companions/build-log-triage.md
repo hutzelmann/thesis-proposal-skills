@@ -19,5 +19,5 @@ references:
       given: Lena
   issued:
     date-parts: [[2025]]
-  container-title: Journal of Synthetic Software Engineering
+  container-title: Zellberg Journal of Software Engineering
 ---

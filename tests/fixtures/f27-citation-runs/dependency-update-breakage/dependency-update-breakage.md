@@ -81,8 +81,8 @@ references:
   issued:
     year: 2024
   title: "Update Bots in Open Source: Adoption, Merge Behaviour, and Breakage"
-  container-title: Journal of Example Software Engineering Studies
-  DOI: 10.xxxx/f27-01
+  container-title: Quernby Journal of Software Engineering Studies
+  DOI: 10.88888/qu7kted8
 - id: Vasquez23Semver
   type: paper-conference
   author:
@@ -91,8 +91,8 @@ references:
   issued:
     year: 2023
   title: "Semver in Practice: How Library Maintainers Version Breaking Changes"
-  container-title: Proceedings of the Example Conference on Software Maintenance
-  DOI: 10.xxxx/f27-02
+  container-title: Proceedings of the Westerfell Conference on Software Maintenance
+  DOI: 10.88888/hghr43nu
 - id: Ito24Breaking
   type: paper-conference
   author:
@@ -103,8 +103,8 @@ references:
   issued:
     year: 2024
   title: "Breaking Changes in Minor and Patch Releases"
-  container-title: Proceedings of the Example Conference on Software Ecosystems
-  DOI: 10.xxxx/f27-03
+  container-title: Proceedings of the Zellberg Conference on Software Ecosystems
+  DOI: 10.88888/zwtaqbwd
 - id: Morandi25Breakage
   type: paper-conference
   author:
@@ -115,8 +115,8 @@ references:
   issued:
     year: 2025
   title: "Breakage Prediction for Dependency Updates from Library Diffs"
-  container-title: Proceedings of the Example Conference on Software Analytics
-  DOI: 10.xxxx/f27-04
+  container-title: Proceedings of the Caldrisse Conference on Software Analytics
+  DOI: 10.88888/kxqbp7tf
 - id: Okonjo23Compat
   type: article-journal
   author:
@@ -125,8 +125,8 @@ references:
   issued:
     year: 2023
   title: "Compatibility Checkers for Library Upgrades: An Evaluation"
-  container-title: Journal of Example Software Practice
-  DOI: 10.xxxx/f27-05
+  container-title: Fennmark Journal of Software Practice
+  DOI: 10.88888/ud2yhfdd
 - id: Lambert24Client
   type: paper-conference
   author:
@@ -135,8 +135,8 @@ references:
   issued:
     year: 2024
   title: "Client-Side Analysis of Breaking Library Changes"
-  container-title: Proceedings of the Example Conference on Program Analysis
-  DOI: 10.xxxx/f27-06
+  container-title: Proceedings of the Fennmark Conference on Program Analysis
+  DOI: 10.88888/kz75tdhq
 - id: Ruiz25Dataset
   type: dataset
   author:
@@ -145,6 +145,6 @@ references:
   issued:
     year: 2025
   title: "Dataset of Bot-Generated Dependency Updates with CI Outcomes"
-  publisher: Example Research Data Repository
-  DOI: 10.xxxx/f27-07
+  publisher: Korvald Research Data Repository
+  DOI: 10.88888/xhg3hqjy
 ---

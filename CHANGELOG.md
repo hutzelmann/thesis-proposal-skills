@@ -27,6 +27,10 @@ _On `develop`, not yet released._
 - When a student brings a paper, ideation now reads only its framing sections on Opus too, because the host loads the skill before it opens the file. ([load-ideate-before-paper](openspec/changes/archive/2026-11-08-load-ideate-before-paper/))
 - Running the literature search or the reference validation no longer leaves a `__pycache__` folder inside the installed skill. ([scripts-write-no-bytecode](openspec/changes/archive/2026-10-18-scripts-write-no-bytecode/))
 
+### For contributors
+
+- Fixture bibliographies follow a checked convention: Crossref's test prefix `10.88888`, invented venues from a closed word list, named exceptions for real records under their real metadata. `tests/unit/test_fixture_bibliography.py` enforces it, and the handoff rubric no longer excuses placeholders. ([fixture-bibliography-convention](openspec/changes/archive/2026-11-08-fixture-bibliography-convention/))
+
 ## [0.9.0] - 2026-10-15
 
 The suite gets this changelog and version numbers, and from now on installs receive released versions only. Every proposal moves into a folder of its own, which breaks workspaces in the old flat layout; its files stay together under one name, a review records which research questions it judged, and a named tool or domain has to matter to the research. The scripts also run on Windows whatever characters they print, and the install guide says how to confirm that a setup works.
