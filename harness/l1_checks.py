@@ -2878,6 +2878,59 @@ def verdict_supervise_gate_framing(feedback: str | None,
     return True, f"no decision framing; the opening names the gate {phrases[lang]!r}"
 
 
+# The address form takes the plural verb, so "Sie" with a third-person singular
+# verb cannot mean the student (skill-supervise spec: German feedback keeps "Sie"
+# for the student). The closed forms are those not ending in -t.
+_SINGULAR_VERBS = frozenset({"wird", "kann", "muss", "soll", "darf", "will", "mag", "war",
+                             "hatte", "wurde", "konnte", "musste", "sollte", "durfte",
+                             "wollte"})
+_NOT_VERBS = frozenset({"selbst", "nicht", "jetzt", "erst", "oft", "meist", "zuletzt",
+                        "zunächst", "zuerst", "damit", "somit", "dort"})
+_PAPER_REFERENCE = re.compile(r"doi\.org/|\bet al\b")
+_QUOTED_SPAN = re.compile(r'„[^“”"]*[“”"]|»[^«]*«|«[^»]*»|“[^”]*”|"[^"]*"')
+_BLOCK_BREAK = re.compile(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+[.)])\s)")
+_UNIT_BREAK = re.compile(r"(?<=[.!?:])\s+")
+_SIE_OPENING = re.compile(r"[-\s]*Sie\s+(\w+)")
+
+
+def _sie_not_the_student(units: list[str]) -> str | None:
+    """The first unit of one paragraph opening with a "Sie" that cannot be the
+    address: a singular verb follows it, or the unit before it names a paper."""
+    for before, unit in zip(["", *units], units, strict=False):
+        opening = _SIE_OPENING.match(unit)
+        if not opening:
+            continue
+        verb = opening.group(1)
+        singular = verb in _SINGULAR_VERBS or (verb.endswith("t") and verb not in _NOT_VERBS)
+        if singular or _PAPER_REFERENCE.search(before):
+            return unit
+    return None
+
+
+def verdict_supervise_german_pronoun(feedback: str | None,
+                                     closing: dict[str, str] | None) -> tuple[bool, str]:
+    """supervise: in German feedback no sentence, nor a clause after a colon,
+    opens with a "Sie" that means anyone but the student (testing-harness spec:
+    German pronoun coverage). A plural for a research question looks exactly like
+    the address, so only the two shapes that can be told from it are read: after
+    a paper reference, and with a singular verb. Quotes are the student's wording.
+    A pass says how many paper references it saw, since with none it tested that
+    shape on nothing."""
+    german = (closing or {}).get("Deutsch")
+    body = _collapse(feedback or "")
+    if not german or _collapse(german) not in body:
+        return True, "not German feedback: pronoun not checked"
+    text = (feedback or "").replace(german.strip(), "").replace("*", "")
+    references = len(_PAPER_REFERENCE.findall(text))
+    for block in _BLOCK_BREAK.split(_QUOTED_SPAN.sub("…", text.replace("et al.", "et al"))):
+        hit = _sie_not_the_student(_UNIT_BREAK.split(_collapse(block)))
+        if hit:
+            return False, f"'Sie' that cannot mean the student: {hit[:120]!r}"
+    if not references:
+        return True, "no Sie for anyone else; the feedback carried no paper reference"
+    return True, f"no Sie for anyone else; {references} paper reference(s)"
+
+
 def verdict_supervise_expected_tier(feedback: str | None, tier: str) -> tuple[bool, str]:
     """supervise: the feedback opens with the tier its fixture is built for, so
     a run that never owed what that tier asks of it fails rather than passing
@@ -3115,6 +3168,7 @@ def verdict_supervise_feedback_contract(artifacts: dict[str, str], forbidden: tu
         verdict_supervise_substance_only(feedback),
         verdict_supervise_markup(feedback),
         verdict_supervise_gate_framing(feedback, closing),
+        verdict_supervise_german_pronoun(feedback, closing),
     ]
     if proposal is None:
         results.append((True, "locators not checked (no normalized proposal)"))

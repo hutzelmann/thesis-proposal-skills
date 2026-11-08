@@ -17,6 +17,7 @@ from l1_checks import (
     verdict_supervise_feedback,
     verdict_supervise_feedback_contract,
     verdict_supervise_gate_framing,
+    verdict_supervise_german_pronoun,
     verdict_supervise_literature,
     verdict_supervise_locators,
     verdict_supervise_markup,
@@ -923,6 +924,65 @@ def test_verifier_brief_ships_with_its_six_checks_and_offline_rule():
     assert "these six, nothing else" in text
     assert "references/verifier-brief.md" in (
         REPO / "skills" / "proposal-supervise" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def german(body: str) -> str:
+    return f"{body}\n\n{CLOSING['Deutsch']}\n"
+
+
+@pytest.mark.parametrize(("body", "fragment"), [
+    # the reported shape, from a woven paper
+    ("Brandl, Titel (https://doi.org/10.1234/x): Sie leiten ein Verfahren ab.", "Sie leiten"),
+    ("Tessmer et al. leiten ein Verfahren ab. Sie vergleichen es mit APFD.", "Sie vergleichen"),
+    ("Tessmer et al.: Sie vergleichen es mit APFD.", "Sie vergleichen"),
+    # a singular verb cannot be the address, wherever it stands
+    ("FF2 ist offen formuliert. Sie setzt voraus, dass die Daten vorliegen.", "Sie setzt"),
+    ("**FF2.** Sie fragt nach dem Nutzen.", "Sie fragt"),
+    ("FF2 ist weit gefasst. Sie kann in dieser Form nicht beantwortet werden.", "Sie kann"),
+    ("- Sie ist in der Literatur gut untersucht.", "Sie ist"),
+])
+def test_german_sie_that_cannot_mean_the_student_is_caught(body, fragment):
+    passed, why = verdict_supervise_german_pronoun(german(body), CLOSING)
+    assert not passed
+    assert fragment in why
+
+
+@pytest.mark.parametrize("body", [
+    "Bitte nennen Sie den Abschluss im Untertitel.",
+    "Sie setzen in FF2 voraus, dass die Daten vorliegen.",
+    "Sie selbst entscheiden, welche Option passt.",
+    "Müller et al. (https://doi.org/10.1234/x): sie leiten ein Verfahren ab.",
+    "Müller et al. leiten ein Verfahren ab, und Sie übernehmen es.",
+    # the student's own wording, not the feedback's
+    "Das Exposé sagt: „Sie ist in der Literatur gut untersucht“.",
+    'Tessmer et al. werden genannt: "Sie vergleichen es mit APFD."',
+])
+def test_german_address_and_quotes_pass(body):
+    passed, why = verdict_supervise_german_pronoun(german(body), CLOSING)
+    assert passed, why
+
+
+def test_german_pass_says_how_many_paper_references_it_saw():
+    none = verdict_supervise_german_pronoun(german("Bitte nennen Sie den Abschluss."), CLOSING)
+    assert none == (True, "no Sie for anyone else; the feedback carried no paper reference")
+    two = verdict_supervise_german_pronoun(
+        german("Müller et al. und Brandl (https://doi.org/10.1234/x) gehen weiter."), CLOSING)
+    assert two == (True, "no Sie for anyone else; 2 paper reference(s)")
+
+
+def test_the_verification_record_names_its_date_in_both_languages():
+    """skill-supervise spec: date-bound wording checked at a later revision. The
+    verdict keeps reading `Verified by:`; the date line is the skill's to ask for."""
+    text = (REPO / "skills" / "proposal-supervise" / "SKILL.md").read_text(encoding="utf-8")
+    assert "`Verified on: YYYY-MM-DD` (German: `Geprüft am: …`)" in text
+    assert "a later day than the review's `Verified on:` date" in text
+
+
+def test_pronoun_is_read_in_german_feedback_only():
+    english = f"Smith et al. derive it. Sie setzt nichts voraus.\n\n{CLOSING['English']}\n"
+    assert verdict_supervise_german_pronoun(english, CLOSING)[1].startswith("not German")
+    assert verdict_supervise_german_pronoun(None, CLOSING)[0]
+    assert verdict_supervise_german_pronoun(german("Sie setzt."), None)[0]
 
 
 def test_literature_leaves_the_students_own_reference_alone():

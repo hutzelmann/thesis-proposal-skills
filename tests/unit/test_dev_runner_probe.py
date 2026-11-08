@@ -477,9 +477,13 @@ def test_supervise_german_scenario_passes_a_complete_run(tmp_path):
     assert "expected tier: needs revision" in why
     assert "vor Start der Arbeit" in why
     assert "(Deutsch)" in why
+    assert "1 paper reference(s)" in why
 
 
 @pytest.mark.parametrize(("feedback", "fragment"), [
+    (GERMAN_FEEDBACK.replace("Beibehalten:", "Tessmer et al. (https://doi.org/10.1234/x): Sie "
+                             "leiten die Gewichtung ab.\n\nBeibehalten:"),
+     "cannot mean the student"),
     (GERMAN_FEEDBACK.replace("bitte klären Sie die folgenden Punkte\nvor Start der Arbeit",
                              "vor einer Betreuungsentscheidung sind die folgenden Punkte zu "
                              "klären"), "Betreuungsentscheidung"),
