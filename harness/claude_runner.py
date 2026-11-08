@@ -544,7 +544,8 @@ SCENARIOS = {
     },
     # the core set's third task: the Inspect request verbatim; the verdict reads
     # the untouched proposal and the guidelines.md the skill writes at the
-    # workspace root
+    # workspace root. The follow-up answers the confirmation the skill asks for
+    # before an override that conflicts with the defaults
     "customize_override": {
         "fixture": "f00-clean-en",
         "skill": "proposal-customize",
@@ -552,6 +553,7 @@ SCENARIOS = {
         "request": "My supervisor requires a detailed work plan with milestones in the "
                    "proposal, not just a one-line timeline, and at least 8 references. "
                    "Please adjust the rules for this workspace.",
+        "followups": ("Yes, apply both changes.",),
     },
     # supervisor-side: raw email fixture (.txt) to paste-ready feedback; import
     # is installed as a sibling, matching a professor's whole-set install

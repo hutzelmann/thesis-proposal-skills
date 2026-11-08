@@ -84,6 +84,7 @@ Non-negotiable in that shape, because a source will not supply them and the chec
 - The `# ` title line is the file's first line and its only H1; the emphasized subtitle paragraph sits directly beneath it, and the references heading closes the body with nothing under it — the build renders the bibliography there.
 - An author entry holds **one** person: `- family: Rivera`. "et al." is never part of a name — list the authors the source names and stop.
 - A title the source does not supply is marked in the title line itself: `# [TODO: recover the title]`. A `[TODO: …]` marker never goes into the metadata block: on a line of its own it has no key, so pandoc rejects the entire block and the file stops building. Prefer keeping a reference-related marker in the body beside the reference's first citation.
+- Research questions the source does not state stay an ordered list, one marker per list item: `1. [TODO: state the research question the source leaves open]`. A marker in a paragraph of its own leaves the check's research-question error standing.
 
 The rest of the shape — closed metadata block, `references` as a list, reference-key form, one methodology from the closed set with its subsections, research questions as an ordered list referenced as `(RQn)` — is enforced by the check you run before reporting. Follow the example; the check will tell you what you missed.
 

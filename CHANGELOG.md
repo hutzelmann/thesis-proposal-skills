@@ -23,6 +23,7 @@ _On `develop`, not yet released._
 
 ### Fixed
 
+- A writing pass now cites an uncited reference on the existing sentence it bears on instead of deleting it, and an import keeps research questions the source does not state as a numbered list of markers, so the check's research-question error clears. ([fix-uncited-and-rq-markers](openspec/changes/archive/2026-11-08-fix-uncited-and-rq-markers/))
 - Running the literature search or the reference validation no longer leaves a `__pycache__` folder inside the installed skill. ([scripts-write-no-bytecode](openspec/changes/archive/2026-10-18-scripts-write-no-bytecode/))
 
 ## [0.9.0] - 2026-10-15

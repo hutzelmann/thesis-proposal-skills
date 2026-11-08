@@ -11,6 +11,7 @@ two findings indistinguishable to every consumer keyed on it.
 
 import contextlib
 import json
+import re
 
 import check
 import pytest
@@ -925,6 +926,20 @@ def test_research_question_count_rule_reports_six_questions_under_the_default_bo
     assert [(f.rule, f.message) for f in found] == [
         ("research-questions-too-many", "6 research questions — at most 5 allowed")]
     assert "research-questions-too-many" in check.RULE_IDS
+
+
+@pytest.mark.parametrize(("marker", "rules"), [
+    ("1. [TODO: state the research question the source leaves open]", {"todo-marker"}),
+    ("[TODO: state the research questions the source leaves open]",
+     {"research-questions-not-a-list", "todo-marker"}),
+], ids=["list item", "paragraph"])
+def test_an_unstated_research_question_clears_the_error_only_as_a_list_item(
+        tmp_path, marker, rules):
+    """What the import skill's unstated-questions rule rests on: runs read the
+    paragraph form's error as a gap the source caused and left it standing."""
+    text = re.sub(r"(?:^\d+\. .*\n)+", marker + "\n", CLEAN, count=1, flags=re.MULTILINE)
+    proposal = write_proposal(tmp_path, "p", text)
+    assert set(rules_of(check.check_findings(proposal, STRUCTURE, {}, tmp_path))) == rules
 
 
 # Identifiers this file produces that no fixture happens to carry. Listed

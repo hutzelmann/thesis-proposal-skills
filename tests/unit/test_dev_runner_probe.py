@@ -1676,6 +1676,13 @@ def customize_ws(tmp_path: Path, guidelines: str | None) -> Path:
     return tmp_path
 
 
+def test_customize_override_scenario_approves_the_change_it_asks_for():
+    """The skill confirms an override that conflicts with the defaults before it
+    writes one. With a single turn, a run that obeyed that rule failed, and one
+    that skipped it passed."""
+    assert SCENARIOS["customize_override"]["followups"] == ("Yes, apply both changes.",)
+
+
 def test_customize_override_scenario_passes_with_the_nested_override(tmp_path):
     scenario = SCENARIOS["customize_override"]
     assert (scenario["fixture"], scenario["skill"]) == ("f00-clean-en", "proposal-customize")
