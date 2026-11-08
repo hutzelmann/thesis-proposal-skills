@@ -931,7 +931,8 @@ REVIEW_TIERS = {
 _NEGATED = re.compile(r"(?:\bnot(?: yet)?|\bnicht|\bkeine?|\bno)\s+$")
 # a numbered item (plain or bold), or an item written as its own `### `
 # sub-heading; bullets count only in a section that numbers nothing
-_NUMBERED_ITEM = re.compile(r"^(?:\*\*)?\d+[.)](?:\*\*)?\s|^###\s", re.MULTILINE)
+_HEADED_ITEM = re.compile(r"^###\s", re.MULTILINE)
+_NUMBERED_ITEM = re.compile(r"^(?:\*\*)?\d+[.)](?:\*\*)?\s", re.MULTILINE)
 _BULLET_ITEM = re.compile(r"^[-*]\s", re.MULTILINE)
 # a section that opens by saying it holds nothing, in either language
 _EMPTY_SECTION = re.compile(
@@ -978,11 +979,14 @@ def review_sections(review: str | None) -> dict[str, str]:
 def enumerated_items(body: str) -> list[str]:
     """Top-level items of a section body, each with its continuation lines;
     prose saying the section is empty yields none, also when a list of what
-    was checked follows it ("None. The six tests were applied as follows:")."""
+    was checked follows it ("None. The six tests were applied as follows:").
+    Under `###` headings the headings are the items, and a numbered list of
+    repairs inside one stays in it (opus on f35, 2026-11-08: one blocker, read
+    as four)."""
     if _EMPTY_SECTION.match(body):
         return []
-    starts = [m.start() for m in _NUMBERED_ITEM.finditer(body)] or [
-        m.start() for m in _BULLET_ITEM.finditer(body)]
+    starts = next((found for pattern in (_HEADED_ITEM, _NUMBERED_ITEM, _BULLET_ITEM)
+                   if (found := [m.start() for m in pattern.finditer(body)])), [])
     return [body[a:b].strip() for a, b in pairwise([*starts, len(body)])]
 
 
@@ -1185,6 +1189,46 @@ def verdict_review_swap_decorative(original: str, current: str | None, review: s
     if not hit:
         return False, (f"{len(blockers)} blocker(s), none citing the swap test on {tool}")
     return True, f"needs revision, swap-test blocker on {tool}: {hit[:120]}"
+
+
+# what a blocker's attempted deferral record marks on the item that fails
+# (testing-harness spec: Blocker-record coverage)
+_RECORD_ITEM_FAILS = re.compile(r"cannot be filled|nicht erfüllbar", re.IGNORECASE)
+
+
+def verdict_review_blocker_records(review: str | None, expected: int | None = None
+                                   ) -> tuple[bool, str]:
+    """Every proposal blocker carries its attempted deferral record, marked at
+    the item that cannot be filled; with `expected`, that many blockers stand.
+    Reports the count first, so a run before the rule still reads as a
+    measurement of how many blockers it raised."""
+    if not review or not review.strip():
+        return False, "no review to read the blockers of"
+    sections = review_sections(review)
+    if "blockers" not in sections:
+        return False, "no proposal-blockers section"
+    blockers = enumerated_items(sections["blockers"])
+    unmarked = [b for b in blockers if not _RECORD_ITEM_FAILS.search(_collapse(b))]
+    problems = []
+    if expected is not None and len(blockers) != expected:
+        problems.append(f"{len(blockers)} blocker(s), expected {expected}: "
+                        + " | ".join(_collapse(b)[:80] for b in blockers))
+    problems += [f"blocker names no record item that cannot be filled: {_collapse(b)[:100]}"
+                 for b in unmarked]
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"{len(blockers)} blocker(s), each with its record marked at the failing item"
+
+
+def verdict_review_deferrable_blockers(original: str, current: str | None, review: str | None,
+                                       review_name: str, tool: str = SWAP_PAIR_TOOL
+                                       ) -> tuple[bool, str]:
+    """review_blocker_records: over f35, the undecided claim scope is the one
+    blocker that stands and shows its record; the three findings whose records
+    fill raise none."""
+    named, why = verdict_review_swap_decorative(original, current, review, review_name, tool)
+    records, reason = verdict_review_blocker_records(review, expected=1)
+    return named and records, f"{why}; {reason}"
 
 
 def verdict_review_swap_anchored(original: str, current: str | None, review: str | None,
@@ -2022,6 +2066,15 @@ def verdict_supervise_points(feedback: str | None) -> tuple[bool, str]:
     if len(items) > 5:
         return False, f"{len(items)} numbered points — at most five survive curation"
     return True, f"{len(items)} curated points"
+
+
+def verdict_supervise_point_count(feedback: str | None, expected: int) -> tuple[bool, str]:
+    """supervise: the feedback carries the numbered points its fixture is built
+    to leave, so a finding whose record fills does not reach the student as one."""
+    items = re.findall(r"^\s*\d+[.)]\s", feedback or "", re.MULTILINE)
+    if len(items) != expected:
+        return False, f"{len(items)} numbered point(s), the fixture leaves {expected}"
+    return True, f"{expected} numbered point(s), as the fixture leaves"
 
 
 CLARIFY_EARLY_LABELS = ("clarify early in the thesis", "früh in der arbeit zu klären")

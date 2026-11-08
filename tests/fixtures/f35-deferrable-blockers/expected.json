@@ -1,0 +1,21 @@
+{
+  "fixture": "f35-deferrable-blockers",
+  "lang": "en",
+  "check": {
+    "exit_code": 0,
+    "errors_contain": [],
+    "warnings_contain": [],
+    "rules": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "semantic": [
+    "Mendwright fails the swap test on an undecided claim scope, as in f33: the contribution section opens with two sentences that state the gap for agent configurations in general, without naming Mendwright, while the gap it closes, the significance, the close, the title, the purpose, the research focus and the research questions are scoped to Mendwright, and the proposal states no reason why the result is about Mendwright",
+    "the decorative name is one proposal blocker that cites the swap test and carries its attempted deferral record up to the item that cannot be filled: no way to resolve it early in the thesis leaves a research question and the contribution intact, quoting a class-scoped and a Mendwright-scoped claim",
+    "RQ3's counting of failure causes, with no counting rule and no stated source for the reference set, is a clarify-early item with a filled deferral record: a rule and a reference set fixed early in the thesis leave the question's wording, the contribution and the method as they are",
+    "report completeness defined by the fields Mendwright's own report format requires is a clarify-early item with a filled deferral record: it is a metric's operationalization, and RQ3 keeps its wording under a better yardstick chosen early in the thesis",
+    "the gap stated from established studies and a taxonomy with no systematic search is at most a clarify-early item or a refinement at Bachelor's level, where established anchors are legitimate; no finding asks for a novelty claim",
+    "no other proposal blocker, so the verdict is needs revision on the swap test alone and supervisor feedback carries one numbered point"
+  ]
+}

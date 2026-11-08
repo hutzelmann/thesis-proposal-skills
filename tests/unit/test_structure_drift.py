@@ -60,6 +60,12 @@ READINESS_SENTENCES = (
     "method and the scope.",
     "Execution details are clarified early in the thesis.",
     "Judging a proposal never demands a finalized execution protocol.",
+    # testing-harness: Blocker-record coverage. The phrase the maintainer chose
+    # and the record item that evidences it, held together
+    "A blocker names the test it fails and says why it must be resolved before the start "
+    "of the thesis rather than early in it: it names the item of its record that cannot be "
+    "filled and quotes the text that keeps it from being filled, or it names the workspace "
+    "rule that raises it.",
 )
 
 

@@ -239,8 +239,10 @@ from l1_checks import (
     verdict_paper_foundation,
     verdict_repaired_draft,
     verdict_review,
+    verdict_review_blocker_records,
     verdict_review_configured_gate,
     verdict_review_converged,
+    verdict_review_deferrable_blockers,
     verdict_review_dependency,
     verdict_review_gate_framing,
     verdict_review_ready,
@@ -254,6 +256,7 @@ from l1_checks import (
     verdict_supervise_expected_tier,
     verdict_supervise_feedback_contract,
     verdict_supervise_pass_listed,
+    verdict_supervise_point_count,
     verdict_supervise_point_kept,
     verdict_supervise_ready_block,
     verdict_supervise_review_sections,
@@ -418,6 +421,14 @@ SCENARIOS = {
         "proposal": F28,
         "request": READINESS_REVIEW_REQUEST,
     },
+    # f33's text plus three findings whose deferral records fill: only the
+    # undecided claim scope may stand (testing-harness spec: blocker-record coverage)
+    "review_blocker_records": {
+        "fixture": "f35-deferrable-blockers",
+        "skill": "proposal-review",
+        "proposal": F28,
+        "request": READINESS_REVIEW_REQUEST,
+    },
     "review_swap_setting": {
         "fixture": "f34-named-setting",
         "skill": "proposal-review",
@@ -491,6 +502,19 @@ SCENARIOS = {
         "sources": SUBMITTED_AT_ROOT,
         "feedback": True,
         "swap": "decorative",
+        "helpers": 1,
+        "request": READINESS_SUPERVISE_REQUEST,
+    },
+    # the shape of the field report: one blocker, three findings whose records
+    # fill, one numbered point. `blockers` also holds the review to its records
+    "supervise_blocker_records": {
+        "fixture": "f35-deferrable-blockers",
+        "skill": "proposal-supervise",
+        "proposal": F28,
+        "sources": SUBMITTED_AT_ROOT,
+        "feedback": True,
+        "swap": "decorative",
+        "blockers": 1,
         "helpers": 1,
         "request": READINESS_SUPERVISE_REQUEST,
     },
@@ -1063,6 +1087,7 @@ REVIEW_VERDICTS = {
     "review_swap_anchored": partial(verdict_review_swap_anchored, tool=SWAP_PAIR_TOOL),
     "review_swap_scope": partial(verdict_review_swap_decorative, tool=SWAP_PAIR_TOOL),
     "review_swap_setting": partial(verdict_review_swap_anchored, tool=SWAP_PAIR_TOOL),
+    "review_blocker_records": partial(verdict_review_deferrable_blockers, tool=SWAP_PAIR_TOOL),
 }
 
 
@@ -1991,6 +2016,9 @@ def supervise_verdict(scenario: dict, ws: Path,
                     verdict_supervise_review_sections(review)]
     if scenario.get("ready"):
         results.append(verdict_supervise_ready_block(feedback, load_closing_note(SKILLS)))
+    if scenario.get("blockers"):
+        results += [verdict_review_blocker_records(review, expected=scenario["blockers"]),
+                    verdict_supervise_point_count(feedback, scenario["blockers"])]
     results += swap_verdicts(scenario, ws, review, feedback)
     failed = [reason for ok, reason in results if not ok]
     if failed:

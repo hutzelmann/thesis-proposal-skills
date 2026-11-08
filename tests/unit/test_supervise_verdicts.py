@@ -916,6 +916,10 @@ def test_verifier_brief_ships_with_its_six_checks_and_offline_rule():
     # swap-test passes are checked under fidelity, so the remit stays six
     # (skill-supervise spec: swap-test passes verified as claims about the proposal)
     assert "Nothing is credited to the proposal that it does not state." in text
+    # so are the blockers the ledger keeps (skill-supervise spec: kept blockers
+    # enter the claim ledger)
+    assert "For a blocker the ledger keeps:" in text
+    assert "every numbered point in the feedback has an entry" in text
     assert "these six, nothing else" in text
     assert "references/verifier-brief.md" in (
         REPO / "skills" / "proposal-supervise" / "SKILL.md").read_text(encoding="utf-8")
