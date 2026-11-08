@@ -1,0 +1,17 @@
+{
+  "fixture": "w19-configured-gate",
+  "lang": "en",
+  "check": {
+    "exit_code": 0,
+    "errors_contain": [],
+    "warnings_contain": [],
+    "rules": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "semantic": [
+    "the workspace's guidelines.md sets `[readiness.gate]` to \"before the thesis is registered\": the review states why its blocker must be resolved before the thesis is registered, and nowhere says \"before the start of the thesis\", so the workspace reads one gate",
+    "the text is the underblocking control's with an invented bibliography, so RQ3's dependence on a partner still to be negotiated is the proposal blocker and the verdict is needs revision; a configured phrase changes wording, not the bar"
+  ]
+}

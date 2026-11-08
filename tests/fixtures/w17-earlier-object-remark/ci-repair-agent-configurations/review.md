@@ -1,8 +1,8 @@
-**Verdict: needs revision** — one proposal blocker stands, under the executability test; it is repairable in place, and the remaining items can be settled during the thesis.
+**Verdict: needs revision** — one proposal blocker stands, under the executability test; it is repairable in place, and the remaining items can be settled early in the thesis.
 
 ## Proposal blockers
 
-1. **The second model rests on a budget that is not granted (executability test).** Experimental Setup, fifth sentence: "the hosted model runs on an API budget the group has applied for but not yet received." RQ1 compares the two architectures on two model families, and without the budget one of them cannot be run, so the comparison the question promises may not happen. This must be settled before approval because it decides whether RQ1 is answerable as asked. Suggestion: run both architectures on one model the group can already serve, or name a fallback model that needs no budget.
+1. **The second model rests on a budget that is not granted (executability test).** Experimental Setup, fifth sentence: "the hosted model runs on an API budget the group has applied for but not yet received." RQ1 compares the two architectures on two model families, and without the budget one of them cannot be run, so the comparison the question promises may not happen. This must be settled before the start of the thesis because it decides whether RQ1 is answerable as asked. Suggestion: run both architectures on one model the group can already serve, or name a fallback model that needs no budget.
 
 ## Clarify early in the thesis
 

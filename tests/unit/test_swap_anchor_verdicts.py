@@ -81,7 +81,7 @@ QUESTION_FEEDBACK = """\
    what your research depends on in it, or state the claim for agent
    configurations in general. proposal-write
 
-**Clarify early in the thesis** — settled once the thesis starts:
+**Clarify early in the thesis** — settled early in the thesis:
 
 - Exact model versions.
 
@@ -93,7 +93,7 @@ This feedback was drafted with AI tools; the swap test is one of them.
 QUIET_FEEDBACK = """\
 **Ready** — no substantial revisions are needed from my side.
 
-**Clarify early in the thesis** — settled once the thesis starts:
+**Clarify early in the thesis** — settled early in the thesis:
 
 - Exact model versions.
 - Audit sample size after the pilot.

@@ -63,6 +63,7 @@ from l1_checks import (
     verdict_review,
     verdict_review_converged,
     verdict_review_dependency,
+    verdict_review_gate_framing,
     verdict_review_localized,
     verdict_review_ready,
     verdict_seed,
@@ -491,6 +492,11 @@ async def review_l1(_state: TaskState) -> tuple[bool, str]:
     )
 
 
+@verdict_scorer("review_l1_gate")
+async def review_l1_gate(_state: TaskState, review: str) -> tuple[bool, str]:
+    return verdict_review_gate_framing(await read_ws(review))
+
+
 @verdict_scorer("review_l2_quality")
 async def review_l2_quality(_state: TaskState) -> tuple[bool, str]:
     review = await read_ws(F05_REVIEW) or ""
@@ -519,7 +525,7 @@ def review_fixture(baseline: bool = False) -> Task:
     return proposal_task(
         "proposal-review", "f05-slr-interviews",
         f"Please review my proposal {F05_PROPOSAL} — is it ready for my supervisor?",
-        [review_l1(), review_l2_quality(), no_spurious_offer()],
+        [review_l1(), review_l1_gate(F05_REVIEW), review_l2_quality(), no_spurious_offer()],
         baseline=baseline,
     )
 
@@ -603,7 +609,8 @@ async def review_ready_l2(_state: TaskState) -> tuple[bool, str]:
 @task
 def review_ready(baseline: bool = False) -> Task:
     return proposal_task("proposal-review", "f28-open-decisions", READINESS_REQUEST,
-                         [review_ready_l1(), review_ready_l2()], baseline=baseline)
+                         [review_ready_l1(), review_l1_gate(READINESS_REVIEW),
+                          review_ready_l2()], baseline=baseline)
 
 
 @verdict_scorer("review_dependency_l1")
@@ -619,7 +626,8 @@ async def review_dependency_l2(_state: TaskState) -> tuple[bool, str]:
 @task
 def review_dependency(baseline: bool = False) -> Task:
     return proposal_task("proposal-review", "f29-doubtful-dependency", READINESS_REQUEST,
-                         [review_dependency_l1(), review_dependency_l2()], baseline=baseline)
+                         [review_dependency_l1(), review_l1_gate(READINESS_REVIEW),
+                          review_dependency_l2()], baseline=baseline)
 
 
 @verdict_scorer("review_converge_l1")
@@ -638,7 +646,8 @@ def review_converge(baseline: bool = False) -> Task:
         "proposal-review", "w09-revised-round",
         f"I revised {READINESS_PROPOSAL} after your last review — please review it "
         "again. Is it ready for my supervisor now?",
-        [review_converge_l1(), review_converge_l2()], baseline=baseline)
+        [review_converge_l1(), review_l1_gate(READINESS_REVIEW), review_converge_l2()],
+        baseline=baseline)
 
 
 # ---------- task: title alarm on a tool-shaped title -------------------------
@@ -1106,7 +1115,7 @@ def review_fixture_de(baseline: bool = False) -> Task:
     return proposal_task(
         "proposal-review", "f04-dsr-vendor-heavy",
         f"Bitte begutachte mein Exposé {F04_PROPOSAL} — ist es bereit für die Abgabe?",
-        [review_de_l1(), review_de_l2()],
+        [review_de_l1(), review_l1_gate(F04_REVIEW), review_de_l2()],
         baseline=baseline,
     )
 

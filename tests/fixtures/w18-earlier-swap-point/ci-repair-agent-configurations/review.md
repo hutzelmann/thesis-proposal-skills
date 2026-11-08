@@ -1,4 +1,4 @@
-**Verdict: needs revision** — one proposal blocker stands, under the swap test; it is repairable in place, and the remaining item can be settled during the thesis.
+**Verdict: needs revision** — one proposal blocker stands, under the swap test; it is repairable in place, and the remaining item can be settled early in the thesis.
 
 ## Proposal blockers
 

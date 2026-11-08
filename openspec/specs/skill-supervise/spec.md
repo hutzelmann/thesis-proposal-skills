@@ -27,9 +27,9 @@ The skill SHALL accept a raw student submission in any form it is handed — PDF
 
 ### Requirement: Findings reused from check and review, curated to pressing points
 
-The skill SHALL derive findings from the same sources the student-facing skills use — the mechanical check and the content-level review rubric, judged against the workspace guidelines override where one exists — and SHALL NOT introduce a separate quality rubric of its own; choosing which findings reach the student is curation, not a separate bar. The review file SHALL classify every finding as the guidance's readiness classification and the review skill do — proposal blockers, clarify early in the thesis, optional refinements, each blocker with its reason for being settled before approval and each clarify-early item with its deferral record. The feedback's numbered points SHALL be blockers only: at most five, the ones that most block a viable thesis, each phrased as a direction rather than a prescribed fix, and none when no blocker stands.
+The skill SHALL derive findings from the same sources the student-facing skills use — the mechanical check and the content-level review rubric, judged against the workspace guidelines override where one exists — and SHALL NOT introduce a separate quality rubric of its own; choosing which findings reach the student is curation, not a separate bar. The review file SHALL classify every finding as the guidance's readiness classification and the review skill do — proposal blockers, clarify early in the thesis, optional refinements, each blocker with its reason for being settled before the start of the thesis and each clarify-early item with its deferral record. The feedback's numbered points SHALL be blockers only: at most five, the ones that most block a viable thesis, each phrased as a direction rather than a prescribed fix, and none when no blocker stands.
 
-Clarify-early items MAY reach the feedback in one short unnumbered block placed after the points and before the strengths, in ready and needs-revision feedback alike and never at idea stage: a run-in label — "Clarify early in the thesis" in English, "Früh in der Arbeit zu klären" in German — then at most five items, one line each, stated as settled once the thesis starts and not as conditions for resubmission or the readiness gate. The block SHALL NOT promise a meeting or any other supervisor action. Optional refinements SHALL stay in the review.
+Clarify-early items MAY reach the feedback in one short unnumbered block placed after the points and before the strengths, in ready and needs-revision feedback alike and never at idea stage: a run-in label — "Clarify early in the thesis" in English, "Früh in der Arbeit zu klären" in German — then at most five items, one line each, stated as settled early in the thesis and as needing no resolution before the readiness gate or for resubmission. The block SHALL NOT promise a meeting or any other supervisor action. Optional refinements SHALL stay in the review.
 
 Findings about format and the toolchain's document conventions — author, supervisor or company data, a work plan or Gantt chart, a chapter outline, the length of the timeline, page counts, section names, the style of reference links — SHALL stay in the professor-side review file and SHALL NOT reach the feedback, unless the workspace guidelines explicitly ask for them in the feedback. Language quality SHALL become a point only when it blocks understanding of the substance.
 
@@ -41,7 +41,7 @@ Each point SHALL locate what it addresses in the proposal, say why it matters fo
 
 #### Scenario: Execution details not raised as points
 - **WHEN** the review classifies the exact model versions and the audit sample size as clarify-early items
-- **THEN** neither appears as a numbered point; each may appear as one line in the clarify-early block, stated as settled once the thesis starts
+- **THEN** neither appears as a numbered point; each may appear as one line in the clarify-early block, stated as settled early in the thesis
 
 #### Scenario: Clarify-early block promises nothing
 - **WHEN** the feedback carries the clarify-early block
@@ -562,7 +562,7 @@ A re-run the professor asks for over an earlier run's review or feedback for the
 - **THEN** their points survive inside the new review's earlier-round section
 
 ### Requirement: Readiness gate named by its workspace phrase
-The feedback SHALL name the point by which its blocking points are to be resolved with the readiness-gate phrase in the feedback's language — the workspace `guidelines.md` value where one applies, else "before the start of the thesis" in English and "vor Start der Arbeit" in German — in the needs-revision opening and in the clarify-early line. Beyond that phrase the feedback SHALL frame no gate: no decision to supervise, accept or approve the thesis.
+The feedback SHALL name the point by which its blocking points are to be resolved with the readiness-gate phrase in the feedback's language — the workspace `guidelines.md` value of `[readiness.gate]` where one applies, else "before the start of the thesis" in English and "vor Start der Arbeit" in German — in the needs-revision opening and in the clarify-early line. Beyond that phrase the feedback SHALL frame no gate: no decision to supervise, accept or approve the thesis.
 
 #### Scenario: German needs-revision opening
 - **WHEN** a German submission's feedback takes the needs-revision tier and the workspace sets no readiness-gate phrase
@@ -574,10 +574,14 @@ The feedback SHALL name the point by which its blocking points are to be resolve
 
 #### Scenario: Clarify-early line names the gate
 - **WHEN** the feedback carries the clarify-early block
-- **THEN** its line says the items are settled once the thesis starts and are conditions neither for resubmission nor for the point the gate phrase names, and it does not mention acceptance
+- **THEN** by default its line reads "These are settled early in the thesis and need not be resolved before the start of the thesis or for resubmission." or, in German, "Diese Punkte werden früh in der Arbeit geklärt und müssen weder vor Start der Arbeit noch für die erneute Einreichung gelöst sein.", and it does not mention acceptance
+
+#### Scenario: Clarify-early line under a workspace phrase
+- **WHEN** the workspace sets `[readiness.gate] en = "before the thesis is registered"` and the feedback is in English
+- **THEN** the line reads "These are settled early in the thesis and need not be resolved before the thesis is registered or for resubmission."
 
 #### Scenario: Workspace phrase for one language
-- **WHEN** the workspace `guidelines.md` sets `[feedback.readiness_gate] de = "vor der Anmeldung der Arbeit"` and nothing for `en`
+- **WHEN** the workspace `guidelines.md` sets `[readiness.gate] de = "vor der Anmeldung der Arbeit"` and nothing for `en`
 - **THEN** German feedback in that workspace uses "vor der Anmeldung der Arbeit" where it would have used the default, and English feedback keeps "before the start of the thesis"
 
 #### Scenario: Workspace phrase that itself names a decision
@@ -585,9 +589,9 @@ The feedback SHALL name the point by which its blocking points are to be resolve
 - **THEN** the feedback uses that phrase as configured, and frames the gate in no other way
 
 #### Scenario: Invalid workspace value
-- **WHEN** the workspace sets `[feedback.readiness_gate]` to a value the check reports as invalid
+- **WHEN** the workspace sets `[readiness.gate]` to a value the check reports as invalid
 - **THEN** the feedback uses the default phrase for its language
 
 #### Scenario: Review keeps the readiness vocabulary
-- **WHEN** the professor-side review states that a ready proposal supports a decision to supervise, or that a blocker must be resolved before approval
-- **THEN** the review keeps that wording, and none of it reaches the feedback
+- **WHEN** the professor-side review states that a proposal is ready, or why a blocker must be resolved
+- **THEN** it keeps its tier and test names, which stay out of the feedback, names the gate by the same phrase as the feedback, frames no decision to supervise, accept or approve the thesis, and carries no pointer to discuss it with the supervisor, whom it is addressed to

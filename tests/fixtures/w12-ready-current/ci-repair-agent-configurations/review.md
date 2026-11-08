@@ -1,4 +1,4 @@
-**Verdict: ready** — no proposal blocker stands. The delta, falsifiability, swap, necessity, method-fit and executability tests pass; the proposal supports a decision to supervise the thesis. The clarify-early items below are settled during the thesis, not before approval — this is not a finalized execution protocol.
+**Verdict: ready** — no proposal blocker stands. The delta, falsifiability, swap, necessity, method-fit and executability tests pass; the thesis can start from this proposal. The clarify-early items below are settled early in the thesis, not before the start of the thesis — this is not a finalized execution protocol. Next, discuss it with your supervisor.
 
 ## Proposal blockers
 

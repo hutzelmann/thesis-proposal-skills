@@ -1,8 +1,8 @@
-**Verdict: needs revision** — one proposal blocker stands, under the executability test; it is repairable in place, and the remaining items can be settled during the thesis.
+**Verdict: needs revision** — one proposal blocker stands, under the executability test; it is repairable in place, and the remaining items can be settled early in the thesis.
 
 ## Proposal blockers
 
-1. **RQ3 rests on access that is not secured (executability test).** Analysis, third and fourth sentences: "maintainability is judged by engineers at an industry partner, who rate every accepted patch against the partner's internal review guidelines (RQ3)", followed by "Access to these engineers and to the guidelines is still to be negotiated with the company, and no other rater is planned." If the access does not materialise, RQ3 cannot be answered at all. This must be settled before approval because it decides whether one of the three questions is answerable. Suggestion: answer RQ3 from an audit you can run yourself against a published patch-quality rubric, and keep partner ratings, if any, as an optional illustration — or state that the access is confirmed.
+1. **RQ3 rests on access that is not secured (executability test).** Analysis, third and fourth sentences: "maintainability is judged by engineers at an industry partner, who rate every accepted patch against the partner's internal review guidelines (RQ3)", followed by "Access to these engineers and to the guidelines is still to be negotiated with the company, and no other rater is planned." If the access does not materialise, RQ3 cannot be answered at all. This must be settled before the start of the thesis because it decides whether one of the three questions is answerable. Suggestion: answer RQ3 from an audit you can run yourself against a published patch-quality rubric, and keep partner ratings, if any, as an optional illustration — or state that the access is confirmed.
 
 ## Clarify early in the thesis
 

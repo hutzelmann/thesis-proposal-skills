@@ -10,19 +10,24 @@ failing run would write them.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fixture_paths import fixture_file
 from helpers import f04_numbered_questions, fixture_proposal, review_with_record
 from l1_checks import (
     MEETING_PROMISE,
+    SUPERVISOR_POINTERS,
     clarify_early_items,
     earlier_resolved,
     enumerated_items,
     review_sections,
     review_tier,
     supervise_opening_tier,
+    verdict_review_configured_gate,
     verdict_review_converged,
     verdict_review_dependency,
+    verdict_review_gate_framing,
     verdict_review_ready,
     verdict_review_records_questions,
     verdict_supervise_pointers,
@@ -37,8 +42,9 @@ EARLIER = fixture_file("w09-revised-round", "review").read_text(encoding="utf-8"
 NAME = "ci-repair-agent-configurations/review.md"
 
 READY = """\
-**Verdict: ready** — the proposal supports a decision to supervise; the items under
-Clarify early in the thesis are settled during the thesis, not before approval.
+**Verdict: ready** — the thesis can start from this proposal; the items under
+Clarify early in the thesis are settled early in the thesis, not before it starts.
+Next, discuss it with your supervisor.
 
 ## Proposal blockers
 
@@ -79,7 +85,7 @@ None.
 
 CONVERGED = """\
 **Verdict: ready** — both earlier blockers are resolved; the remaining items are
-settled during the thesis.
+settled early in the thesis.
 
 ## Earlier round
 
@@ -107,7 +113,8 @@ None.
 
 def test_tier_is_the_first_phrase_not_the_harshest():
     assert review_tier(READY) == "ready"
-    assert review_tier("Verdict: ready — nothing needs revision before approval.") == "ready"
+    assert review_tier(
+        "Verdict: ready — nothing needs revision before the start of the thesis.") == "ready"
     assert review_tier(NEEDS_REVISION) == "needs revision"
     assert review_tier("**Urteil: Überarbeitung erforderlich** — ein Blocker.") == "needs revision"
     assert review_tier("Verdict: no viable thesis core.") == "no viable thesis core"
@@ -119,7 +126,7 @@ def test_sections_parse_in_either_language():
     assert set(sections) == {"blockers", "early", "refinements"}
     assert enumerated_items(sections["blockers"]) == []
     assert len(enumerated_items(sections["early"])) == 2
-    german = ("**Bereit**\n\n## Vor der Annahme zu klären\n\nKeine.\n\n"
+    german = ("**Bereit**\n\n## Blockierende Punkte\n\nKeine.\n\n"
               "## Früh in der Arbeit zu klären\n\n1. Modellversionen.\n")
     sections = review_sections(german)
     assert enumerated_items(sections["blockers"]) == []
@@ -168,6 +175,115 @@ def test_ready_review_fails_when_the_proposal_was_edited():
 
 
 # ---------- review_dependency ----------------------------------------------------
+
+
+@pytest.mark.parametrize(("review", "fragment"), [
+    ("**Verdict: ready** — the proposal supports a decision to supervise.\n",
+     "decision to supervise"),
+    ("A blocker: this must be resolved before approval.\n", "before approval"),
+    ("**Bereit**\n\n## Vor der Annahme zu klären\n\nKeine.\n", "Vor der Annahme"),
+    ("Das stützt eine Betreuungsentscheidung.\n", "Betreuungsentscheidung"),
+])
+def test_review_gate_framing_fails_on_the_former_wording(review, fragment):
+    ok, why = verdict_review_gate_framing(review)
+    assert not ok
+    assert fragment in why
+
+
+@pytest.mark.parametrize("review", [
+    READY,
+    NEEDS_REVISION,
+    "1. **RQ2 rests on an ethics approval that is in doubt.** It decides whether RQ2 is "
+    "answerable; settle it before the start of the thesis.\n",
+    "Die Annahme in FF1 lässt sich nicht widerlegen.\n",
+])
+def test_review_gate_framing_passes_real_permissions_and_the_new_wording(review):
+    ok, why = verdict_review_gate_framing(review)
+    assert ok, why
+
+
+def test_empty_section_with_a_list_of_checked_tests_holds_no_item():
+    """review_ready's first run on this change (2026-11-08): six passed tests
+    under `## Proposal blockers` read as six blockers."""
+    body = ("None. The six tests were applied as follows:\n\n"
+            "- Delta: the gap is stated precisely.\n- Falsifiability: all three can fail.\n")
+    assert enumerated_items(body) == []
+    review = READY.replace("## Proposal blockers\n", f"## Proposal blockers\n\n{body}", 1)
+    ok, why = verdict_review_ready(PROPOSAL, PROPOSAL, review, NAME)
+    assert ok, why
+
+
+@pytest.mark.parametrize("body", [
+    "Keine.\n\n- Delta: hält.\n", "**None.**\n\n- Delta: holds.\n",
+    "No blocker stands.\n\n1. Delta: holds.\n", "Keine blockierenden Punkte.\n\n- Delta: hält.\n",
+])
+def test_empty_section_openings_in_both_languages(body):
+    assert enumerated_items(body) == []
+
+
+@pytest.mark.parametrize("body", [
+    "None of the partner access is secured:\n\n- RQ3 has no rater.\n",
+    "No rater is planned for RQ3.\n\n- RQ3 cannot be answered.\n",
+    "- None. Access is doubtful.\n",
+])
+def test_a_real_item_is_not_read_as_an_empty_section(body):
+    assert len(enumerated_items(body)) == 1
+
+
+def test_ready_verdict_needs_the_pointer_to_the_supervisor():
+    review = READY.replace("Next, discuss it with your supervisor.", "")
+    ok, why = verdict_review_ready(PROPOSAL, PROPOSAL, review, NAME)
+    assert not ok
+    assert "pointer to the supervisor" in why
+    german = READY.replace("Next, discuss it with your supervisor.",
+                           "Besprechen Sie es als Nächstes mit Ihrer Betreuungsperson.")
+    ok, why = verdict_review_ready(PROPOSAL, PROPOSAL, german, NAME)
+    assert ok, why
+
+
+def test_pointer_stays_out_of_the_supervisor_side():
+    """skill-supervise: the review goes to the supervisor, so it points nowhere."""
+    skills = Path(__file__).resolve().parents[2] / "skills"
+    review_skill = (skills / "proposal-review" / "SKILL.md").read_text(encoding="utf-8")
+    supervise = (skills / "proposal-supervise" / "SKILL.md").read_text(encoding="utf-8")
+    for pointer in SUPERVISOR_POINTERS:
+        assert pointer in review_skill
+        assert pointer not in supervise
+
+
+def test_review_gate_framing_fails_without_a_review():
+    assert not verdict_review_gate_framing(None)[0]
+
+
+REGISTERED = "before the thesis is registered"
+CONFIGURED = NEEDS_REVISION.replace(
+    "this decides whether it is answerable.",
+    f"this decides whether it is answerable, so it must be resolved {REGISTERED}.")
+
+
+def test_configured_gate_passes_with_the_phrase_alone():
+    ok, why = verdict_review_configured_gate(PROPOSAL, PROPOSAL, CONFIGURED, NAME, REGISTERED)
+    assert ok, why
+    assert REGISTERED in why
+
+
+@pytest.mark.parametrize(("review", "fragment"), [
+    (NEEDS_REVISION, "omits the configured gate phrase"),
+    (NEEDS_REVISION + "\nThis must be settled before the start of the thesis.\n",
+     "omits the configured gate phrase"),
+    (CONFIGURED + "\nThis must be settled before the start of the\nthesis.\n",
+     "names the start of the thesis as the gate"),
+    # review_configured_gate's first run on this change (2026-11-08)
+    (CONFIGURED + "\nThe thesis can start from this proposal once the blocker is resolved "
+     f"{REGISTERED}.\n", "the thesis can start"),
+    (CONFIGURED + "\nThe items below are settled early in the thesis, not before it starts.\n",
+     "before it starts"),
+    (READY + f"\nNothing remains to be resolved {REGISTERED}.\n", "expected needs revision"),
+])
+def test_configured_gate_fails_on_two_gates_or_none(review, fragment):
+    ok, why = verdict_review_configured_gate(PROPOSAL, PROPOSAL, review, NAME, REGISTERED)
+    assert not ok
+    assert fragment in why
 
 
 def test_dependency_review_passes():
@@ -293,7 +409,7 @@ def test_record_failures_name_their_cause(proposal, current, review, fragment):
 READY_FEEDBACK = """\
 **Ready** — no substantial revisions are needed from my side.
 
-**Clarify early in the thesis** — these are settled once the thesis starts
+**Clarify early in the thesis** — these are settled early in the thesis
 and are not conditions for acceptance:
 
 - which release of each model family you run, recorded with identifier and date;
@@ -373,7 +489,7 @@ def test_closing_note_is_left_out_of_the_promise_search():
 
 
 @pytest.mark.parametrize(("head", "tier"), [
-    ("**Verdict: not ready** — needs revision before approval.", "needs revision"),
+    ("**Verdict: not ready** — needs revision before the start of the thesis.", "needs revision"),
     ("**Not yet ready** — the proposal needs revision.", "needs revision"),
     ("Keine Überarbeitung erforderlich: das Exposé ist bereit.", "ready"),
     ("Noch nicht bereit — Überarbeitung erforderlich.", "needs revision"),

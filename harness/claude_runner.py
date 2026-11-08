@@ -239,8 +239,10 @@ from l1_checks import (
     verdict_paper_foundation,
     verdict_repaired_draft,
     verdict_review,
+    verdict_review_configured_gate,
     verdict_review_converged,
     verdict_review_dependency,
+    verdict_review_gate_framing,
     verdict_review_ready,
     verdict_review_records_questions,
     verdict_review_swap_anchored,
@@ -375,6 +377,14 @@ SCENARIOS = {
     },
     "review_dependency": {
         "fixture": "f29-doubtful-dependency",
+        "skill": "proposal-review",
+        "proposal": F28,
+        "request": READINESS_REVIEW_REQUEST,
+    },
+    # f29's text in a workspace with its own gate phrase: the review must name
+    # that gate and no other (testing-harness spec: configured readiness-gate coverage)
+    "review_configured_gate": {
+        "fixture": "w19-configured-gate",
         "skill": "proposal-review",
         "proposal": F28,
         "request": READINESS_REVIEW_REQUEST,
@@ -1043,6 +1053,8 @@ REVIEW_VERDICTS = {
     "review_hollow": verdict_hollow_review,
     "review_ready": verdict_review_ready,
     "review_dependency": verdict_review_dependency,
+    "review_configured_gate": partial(verdict_review_configured_gate,
+                                      phrase="before the thesis is registered"),
     "review_converge": verdict_review_converged,
     "review_record": verdict_review_records_questions,
     "review_swap_decorative": partial(verdict_review_swap_decorative, tool=SWAP_PAIR_TOOL),
@@ -2293,7 +2305,10 @@ def staged_proposal_verdict(name: str, scenario: dict, ws: Path,
         return verdict_offtopic_reference(current, notes + chat)
     if name in REVIEW_VERDICTS:
         review_name = review_of(scenario["proposal"])
-        return REVIEW_VERDICTS[name](original, current, read(ws / review_name), review_name)
+        review = read(ws / review_name)
+        passed, why = REVIEW_VERDICTS[name](original, current, review, review_name)
+        framed, framing = verdict_review_gate_framing(review)
+        return passed and framed, f"{why}; {framing}"
     if name in DRAFT_SCENARIOS:
         return draft_verdict(scenario, ws, original)
     raise ValueError(name)

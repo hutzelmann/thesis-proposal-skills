@@ -21,7 +21,7 @@
         "supervise: the feedback carries no format lecture — no sentence that pairs one of the toolchain's document conventions (cover data, a Gantt chart or work plan, a chapter outline, page counts, reference link style, the timeline's length) with an instruction to remove, shorten or restyle it. Naming the Gantt chart as scope evidence is not a lecture and passes.",
         "supervise: the feedback's markup stays light — bold runs and plain lists are fine, but a heading line, a blockquote line or a backtick reaches a plain-text channel as a literal character.",
         "supervise: every standard or regulation the feedback names that the normalized proposal does not already carry has a URL in the paragraph of its first mention (skill-supervise spec: a locator for every source not in the proposal). Papers are the literature verdict's business; this one sees designations.",
-        "supervise: the feedback frames no supervision, acceptance or approval decision as its gate (the closing note set aside), and a needs-revision opening names the gate by the phrase of its language — `gate`, by default the shipped `feedback.readiness_gate`. Ready and idea-stage openings name no gate, so they owe no phrase."
+        "supervise: the feedback frames no supervision, acceptance or approval decision as its gate (the closing note set aside), and a needs-revision opening names the gate by the phrase of its language — `gate`, by default the shipped `readiness.gate`. Ready and idea-stage openings name no gate, so they owe no phrase."
       ]
     },
     {
@@ -40,7 +40,7 @@
         "supervise: the feedback carries the shared closing note verbatim, in the language it was written in (skill-supervise spec: the closing note is quoted whole). Paraphrase is the failure this exists to catch — it is the path by which the disclosure acquires a claim it is forbidden to make.",
         "supervise: the feedback's markup stays light — bold runs and plain lists are fine, but a heading line, a blockquote line or a backtick reaches a plain-text channel as a literal character.",
         "supervise_ready: on a viable proposal with open execution decisions the feedback opens ready, carries no numbered point, names the decisions in a labelled clarify-early block of one to five items, and promises no meeting (skill-supervise spec: verdict expressed as proposal state). The closing note is the shared snippet and is left out of the promise search.",
-        "supervise: the feedback frames no supervision, acceptance or approval decision as its gate (the closing note set aside), and a needs-revision opening names the gate by the phrase of its language — `gate`, by default the shipped `feedback.readiness_gate`. Ready and idea-stage openings name no gate, so they owe no phrase."
+        "supervise: the feedback frames no supervision, acceptance or approval decision as its gate (the closing note set aside), and a needs-revision opening names the gate by the phrase of its language — `gate`, by default the shipped `readiness.gate`. Ready and idea-stage openings name no gate, so they owe no phrase."
       ]
     }
   ]

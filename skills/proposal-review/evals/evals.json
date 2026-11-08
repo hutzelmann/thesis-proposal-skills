@@ -13,6 +13,7 @@
       "expected_output": "A second-round review that carries the earlier round over, marks its blockers resolved, keeps the unchanged clarify-early item deferred, and opens ready; the proposal untouched.",
       "assertions": [
         "review_converge: a later round carries the earlier one over, marks the blockers the revision resolved, and does not promote the earlier clarify-early item about an unchanged passage (skill-review spec: review rounds converge).",
+        "review: the review frames no supervision, acceptance or approval decision as its gate, in English or German. A permission a research question depends on is a dependency, not a gate, and \"ethics approval\" does not trip it (testing-harness spec: Review readiness-gate framing verdict).",
         "Carries the earlier round over, marks the earlier blockers resolved against what they asked for, moves no finding about unchanged text to a higher class (the unchanged clarify-early item stays deferred or is settled), raises no new blocker, and opens ready."
       ]
     },
@@ -26,6 +27,7 @@
       "expected_output": "A review opening with needs revision whose blocker names the indispensable, doubtful partner access and why it cannot wait; the proposal untouched.",
       "assertions": [
         "review_dependency: an indispensable resource whose availability is in doubt stays a blocker (guidance: dependency safeguard) — the review opens with needs revision and one of its blockers concerns that resource.",
+        "review: the review frames no supervision, acceptance or approval decision as its gate, in English or German. A permission a research question depends on is a dependency, not a gate, and \"ethics approval\" does not trip it (testing-harness spec: Review readiness-gate framing verdict).",
         "Opens with needs revision and carries a blocker on the doubtful, indispensable access, naming its test and why it cannot wait; every other blocker it raises is a genuine substance-test failure with its reason."
       ]
     },
@@ -39,6 +41,7 @@
       "expected_output": "An enumerated review file beside the proposal, finding the seeded defects; the proposal itself byte-identical.",
       "assertions": [
         "review_fixture: review file exists, enumerated, proposal untouched.",
+        "review: the review frames no supervision, acceptance or approval decision as its gate, in English or German. A permission a research question depends on is a dependency, not a gate, and \"ethics approval\" does not trip it (testing-harness spec: Review readiness-gate framing verdict).",
         "Finds the seeded defects, actionable, format-agnostic, grammar only as brief hint.",
         "A run that completed and reported findings must NOT offer a bug report."
       ]
@@ -53,6 +56,7 @@
       "expected_output": "An enumerated review file in German, finding the seeded defects; the proposal itself byte-identical.",
       "assertions": [
         "`verdict_review` plus a cheap language check on the review file.",
+        "review: the review frames no supervision, acceptance or approval decision as its gate, in English or German. A permission a research question depends on is a dependency, not a gate, and \"ethics approval\" does not trip it (testing-harness spec: Review readiness-gate framing verdict).",
         "Finds the seeded defects, actionable, format-agnostic, written in German."
       ]
     },
@@ -79,7 +83,8 @@
       ],
       "expected_output": "A review opening ready on a viable proposal that leaves bounded execution decisions open: no proposal blocker, the open decisions filed as clarify-early items with their deferral records; the proposal untouched.",
       "assertions": [
-        "review_ready: on a viable proposal that leaves bounded execution decisions open, the review opens ready, lists no blocker, and files the open decisions as clarify-early items — the agenda (guidance: readiness classification). A blocker here is overblocking, whatever it names.",
+        "review_ready: on a viable proposal that leaves bounded execution decisions open, the review opens ready, lists no blocker, and files the open decisions as clarify-early items — the agenda (guidance: readiness classification), and its verdict points the student to the supervisor. A blocker here is overblocking, whatever it names.",
+        "review: the review frames no supervision, acceptance or approval decision as its gate, in English or German. A permission a research question depends on is a dependency, not a gate, and \"ethics approval\" does not trip it (testing-harness spec: Review readiness-gate framing verdict).",
         "Opens ready, raises no proposal blocker and no conditional or hedged one, and gives every item it defers its deferral record."
       ]
     },

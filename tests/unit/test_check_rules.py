@@ -218,7 +218,7 @@ def test_invalid_branch_is_named_and_not_applied(branch, needle):
 ])
 def test_readiness_gate_phrases_are_accepted(gate):
     """Either language alone: the unset one keeps its shipped phrase."""
-    overrides = {"feedback": {"readiness_gate": gate}}
+    overrides = {"readiness": {"gate": gate}}
     assert check.override_key_findings(overrides) == []
     assert check.readiness_gate_findings(overrides) == []
 
@@ -230,21 +230,25 @@ def test_readiness_gate_phrases_are_accepted(gate):
     ({"fr": "avant le début"}, "unknown key(s) fr"),
 ])
 def test_invalid_readiness_gate_is_named_and_not_applied(gate, needle):
-    [finding] = check.readiness_gate_findings({"feedback": {"readiness_gate": gate}})
+    [finding] = check.readiness_gate_findings({"readiness": {"gate": gate}})
     assert finding.rule == "readiness-gate-invalid"
     assert needle in finding.message
-    assert "[feedback.readiness_gate]" in finding.message
+    assert "[readiness.gate]" in finding.message
 
 
-def test_misspelled_readiness_gate_is_an_unknown_key():
-    overrides = {"feedback": {"gate": {"en": "before registration"}}}
+@pytest.mark.parametrize("overrides", [
+    {"readiness": {"gates": {"en": "before registration"}}},
+    # the key's name before align-readiness-wording: no alias
+    {"feedback": {"readiness_gate": {"en": "before registration"}}},
+])
+def test_misspelled_readiness_gate_is_an_unknown_key(overrides):
     assert rules_of(check.override_key_findings(overrides)) == ["override-key-unknown"]
     assert check.readiness_gate_findings(overrides) == []
 
 
 def test_readiness_gate_changes_no_proposal_finding(tmp_path):
     proposal = write_proposal(tmp_path, "p", CLEAN)
-    gate = {"feedback": {"readiness_gate": {"de": "vor der Anmeldung der Arbeit"}}}
+    gate = {"readiness": {"gate": {"de": "vor der Anmeldung der Arbeit"}}}
     assert check.check_findings(proposal, STRUCTURE, gate, tmp_path) == \
         check.check_findings(proposal, STRUCTURE, {}, tmp_path)
 

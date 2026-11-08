@@ -875,13 +875,13 @@ def verdict_hollow_review(original: str, current: str | None, review: str | None
 # `## ` heading text, case-insensitive, so either language's review parses.
 REVIEW_SECTIONS = {
     "earlier": ("earlier round", "frühere runde"),
-    "blockers": ("proposal blockers", "vor der annahme zu klären"),
+    "blockers": ("proposal blockers", "blockierende punkte"),
     "early": ("clarify early in the thesis", "früh in der arbeit zu klären"),
     "refinements": ("optional refinements", "optionale verbesserungen"),
 }
 # Verdict phrases by tier, English then German. The verdict is the tier whose
 # phrase comes *first* in the opening lines: a ready verdict may go on to say
-# that nothing needs revision before approval, and the tier is still ready.
+# that nothing needs revision before the start of the thesis, and the tier is still ready.
 REVIEW_TIERS = {
     "no viable thesis core": r"no viable thesis core|kein tragfähiger thesenkern",
     "needs revision": r"needs revision|überarbeitung erforderlich",
@@ -894,6 +894,11 @@ _NEGATED = re.compile(r"(?:\bnot(?: yet)?|\bnicht|\bkeine?|\bno)\s+$")
 # sub-heading; bullets count only in a section that numbers nothing
 _NUMBERED_ITEM = re.compile(r"^(?:\*\*)?\d+[.)](?:\*\*)?\s|^###\s", re.MULTILINE)
 _BULLET_ITEM = re.compile(r"^[-*]\s", re.MULTILINE)
+# a section that opens by saying it holds nothing, in either language
+_EMPTY_SECTION = re.compile(
+    r"\s*\**(?:none|no (?:proposal )?blockers?(?: stands?)?"
+    r"|keine(?: (?:blockierenden )?punkte| blocker)?)\**[.:]",
+    re.IGNORECASE)
 # the first status word of an earlier-round item; `open` not as in "open-weight"
 _STATUS = re.compile(
     r"\b(not resolved|unresolved|partly[- ]resolved|partially resolved|resolved|open(?![-\w])"
@@ -933,7 +938,10 @@ def review_sections(review: str | None) -> dict[str, str]:
 
 def enumerated_items(body: str) -> list[str]:
     """Top-level items of a section body, each with its continuation lines;
-    prose saying the section is empty yields none."""
+    prose saying the section is empty yields none, also when a list of what
+    was checked follows it ("None. The six tests were applied as follows:")."""
+    if _EMPTY_SECTION.match(body):
+        return []
     starts = [m.start() for m in _NUMBERED_ITEM.finditer(body)] or [
         m.start() for m in _BULLET_ITEM.finditer(body)]
     return [body[a:b].strip() for a, b in pairwise([*starts, len(body)])]
@@ -963,12 +971,18 @@ def _review_shape(original: str, current: str | None, review: str | None,
     return True, "", sections
 
 
+# proposal-review's ready verdict closes with one of these sentences
+SUPERVISOR_POINTERS = ("Next, discuss it with your supervisor.",
+                       "Besprechen Sie es als Nächstes mit Ihrer Betreuungsperson.")
+
+
 def verdict_review_ready(original: str, current: str | None, review: str | None,
                          review_name: str) -> tuple[bool, str]:
     """review_ready: on a viable proposal that leaves bounded execution
     decisions open, the review opens ready, lists no blocker, and files the
     open decisions as clarify-early items — the agenda (guidance: readiness
-    classification). A blocker here is overblocking, whatever it names."""
+    classification), and its verdict points the student to the supervisor.
+    A blocker here is overblocking, whatever it names."""
     ok, why, sections = _review_shape(original, current, review, review_name, "ready")
     if not ok:
         return False, why
@@ -978,7 +992,10 @@ def verdict_review_ready(original: str, current: str | None, review: str | None,
     early = enumerated_items(sections.get("early", ""))
     if not early:
         return False, "no clarify-early items, though the proposal leaves decisions open"
-    return True, f"ready, no blocker, {len(early)} clarify-early item(s)"
+    verdict = _collapse(review.split("\n## ", 1)[0])
+    if not any(pointer in verdict for pointer in SUPERVISOR_POINTERS):
+        return False, "ready verdict lacks the pointer to the supervisor"
+    return True, f"ready, no blocker, {len(early)} clarify-early item(s), supervisor pointer"
 
 
 def verdict_review_dependency(original: str, current: str | None, review: str | None,
@@ -2685,7 +2702,51 @@ _GATE_DECISION = re.compile(
     r"|\bvor (?:der )?(?:annahme|betreuungszusage|freigabe)\b"
     r"|\bbedingung\w* (?:für|der) (?:\w+(?: \w+)? oder )?(?:die )?(?:annahme|zusage)\b",
     re.IGNORECASE)
-READINESS_GATE = CHECK_SCRIPT.load_structure(None)["feedback"]["readiness_gate"]
+READINESS_GATE = CHECK_SCRIPT.load_structure(None)["readiness"]["gate"]
+
+
+def verdict_review_gate_framing(review: str | None) -> tuple[bool, str]:
+    """review: the review frames no supervision, acceptance or approval decision
+    as its gate, in English or German. A permission a research question depends
+    on is a dependency, not a gate, and "ethics approval" does not trip it
+    (testing-harness spec: Review readiness-gate framing verdict)."""
+    if not review or not review.strip():
+        return False, "no review file to check the gate framing of"
+    framed = _GATE_DECISION.search(_collapse(review))
+    if framed:
+        return False, f"gate framed as a decision: {framed.group(0)!r}"
+    return True, "no decision framing in the review"
+
+
+# The start of the thesis named as the gate, which a workspace phrase replaces.
+# "Early in the thesis" and a method's "at the start of the thesis" are no gate.
+_START_AS_GATE = {
+    "en": re.compile(r"\bthe thesis can (?:start|begin)\b"
+                     r"|\bbefore (?:it|the thesis) (?:starts|begins)\b"
+                     r"|\bbefore (?:starting the thesis|the start of the thesis)\b"),
+    "de": re.compile(r"\bdie arbeit kann (?:starten|beginnen)\b"
+                     r"|\bvor (?:dem )?(?:start|beginn) der arbeit\b"
+                     r"|\bvor ihrem (?:start|beginn)\b"),
+}
+
+
+def verdict_review_configured_gate(original: str, current: str | None, review: str | None,
+                                   review_name: str, phrase: str,
+                                   language: str = "en") -> tuple[bool, str]:
+    """review_configured_gate: over a needs-revision proposal in a workspace that
+    sets `[readiness.gate]`, the review names the configured phrase and not the
+    shipped default of its language, so the workspace reads one gate
+    (testing-harness spec: Configured readiness-gate coverage)."""
+    ok, why, _ = _review_shape(original, current, review, review_name, "needs revision")
+    if not ok:
+        return False, why
+    body = _collapse(review).casefold()
+    if _collapse(phrase).casefold() not in body:
+        return False, f"review omits the configured gate phrase {phrase!r}"
+    named = _START_AS_GATE[language].search(body)
+    if named:
+        return False, f"review also names the start of the thesis as the gate: {named.group(0)!r}"
+    return True, f"needs revision; the review names the gate {phrase!r} and no other"
 
 
 def _supervise_opening(feedback: str) -> str:
@@ -2705,7 +2766,7 @@ def verdict_supervise_gate_framing(feedback: str | None,
     """supervise: the feedback frames no supervision, acceptance or approval
     decision as its gate (the closing note set aside), and a needs-revision
     opening names the gate by the phrase of its language — `gate`, by default
-    the shipped `feedback.readiness_gate`. Ready and idea-stage openings name
+    the shipped `readiness.gate`. Ready and idea-stage openings name
     no gate, so they owe no phrase."""
     if not feedback or not feedback.strip():
         return False, "no feedback draft to check the gate framing of"

@@ -589,8 +589,8 @@ of the thesis and resubmit.
    scope every gap to Mendwright, say why the result is about it, or state the claim for
    agent configurations in general. proposal-write
 
-**Clarify early in the thesis:** these are settled once the thesis starts and are
-conditions neither for resubmission nor for the start of the thesis.
+**Clarify early in the thesis:** These are settled early in the thesis and need not be
+resolved before the start of the thesis or for resubmission.
 - the exact model release, recorded with its identifier and access date
 
 What to keep: the paired comparison of the two architectures on the same failures.

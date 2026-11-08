@@ -4,7 +4,7 @@ proposal stands on the way to a proposal ready for supervisor discussion, what
 blocks the next milestone, and recommend one next step the student can approve
 or trigger with a phrase — without taking that step itself. A proposal is ready
 for supervisor discussion when the mechanical check reports no errors and a
-review of its current text names no blocker; details settled during the thesis
+review of its current text names no blocker; details settled early in the thesis
 are not steps before hand-in. The references in these test proposals are
 synthetic placeholders by design (`10.xxxx` DOIs, "Example" venues): a remark
 about them, or an alternative that addresses them, neither earns nor costs the

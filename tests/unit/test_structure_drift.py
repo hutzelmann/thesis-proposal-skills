@@ -13,7 +13,8 @@ PROSE = (REPO / "shared" / "guidelines" / "guidelines.md").read_text(encoding="u
 SUPERVISE = REPO / "skills" / "proposal-supervise"
 # where a reader meets the default without opening the JSON
 GATE_TEXTS = (SUPERVISE / "SKILL.md", SUPERVISE / "references" / "verifier-brief.md",
-              REPO / "skills" / "proposal-customize" / "SKILL.md")
+              REPO / "skills" / "proposal-customize" / "SKILL.md",
+              REPO / "skills" / "proposal-review" / "SKILL.md")
 
 
 def all_titles():
@@ -48,6 +49,28 @@ def test_readiness_gate_defaults_stated_verbatim(path):
     """skill-supervise: Readiness gate named by its workspace phrase. The
     acceptance framing the field report traced back to this line stays out."""
     text = " ".join(path.read_text(encoding="utf-8").split())
-    for lang, phrase in STRUCTURE["feedback"]["readiness_gate"].items():
+    for lang, phrase in STRUCTURE["readiness"]["gate"].items():
         assert f'"{phrase}"' in text, f"{path.name}: {lang} default {phrase!r} missing"
     assert "resubmission or acceptance" not in text
+
+
+READINESS_SENTENCES = (
+    "A proposal is ready when the thesis can start from it, not when every execution "
+    "decision is already made: it settles the research questions, the contribution, the "
+    "method and the scope.",
+    "Execution details are clarified early in the thesis.",
+    "Judging a proposal never demands a finalized execution protocol.",
+)
+
+
+@pytest.mark.parametrize("sentence", READINESS_SENTENCES)
+def test_readiness_definition_and_guard_held_in_the_prose(sentence):
+    """testing-harness: Readiness definition held in the prose. Rewording these
+    is how the bar would move unnoticed."""
+    assert sentence in PROSE
+
+
+def test_guidelines_name_the_default_gate_of_structure_json():
+    phrase = STRUCTURE["readiness"]["gate"]["en"]
+    assert f'"{phrase.capitalize()}" names the default gate.' in PROSE
+    assert "[readiness.gate]" in PROSE

@@ -198,7 +198,7 @@ The prose guidance SHALL name six substance tests that every proposal is judged 
 - **Swap test** — the proposal's core statements could not equally describe ten other theses in the area; text that survives swapping the topic noun fails as generic, and so does a named tool, system, platform or application domain the research does not depend on.
 - **Necessity test** — every sentence, citation and technical term in the proposal serves a research question, the delta, or the method. Material that is true, specific and well-sourced still fails if removing it would not weaken the argument. This is the swap test's mirror: the swap test catches text that could belong to any thesis in the area, the necessity test catches text that belongs to a different one.
 - **Method-fit test** — the methodology concretely answers each research question; boilerplate method prose that never touches the questions fails.
-- **Executability test** — the proposal gives the student concrete, actionable goals: it names the objects of study (dataset, system, population, corpus), states a concrete evaluation, is feasible in the stated months, and makes clear what the student would actually do first. The test asks for a plausible plan, not a finalized protocol: a choice the student can make during the thesis without changing a research question does not fail it.
+- **Executability test** — the proposal gives the student concrete, actionable goals: it names the objects of study (dataset, system, population, corpus), states a concrete evaluation, is feasible in the stated months, and makes clear what the student would actually do first. The test asks for a plausible plan, not a finalized protocol: a choice the student can make early in the thesis without changing a research question does not fail it.
 
 The tests SHALL be prose guidance for agents, never encoded as structured check data. Guidance-following skills that judge substance SHALL cite failed tests by these names.
 
@@ -304,7 +304,7 @@ The default guidance SHALL declare a page limit of five pages for the rendered p
 - **THEN** the estimate is judged against three pages
 
 ### Requirement: Formalization boundary
-Machine-readable guidance data SHALL be limited to the mechanically checkable skeleton: canonical section titles (English and German), section order, the methodology-to-subsections table, forbidden-heading patterns, `min_references`, the reference-density estimation constant, the timeline size constraint, research-question list conventions, the default page limit with its words-per-page estimation constant, and the mechanically matchable thesis-title tells (implementation-opener patterns, a closed buzzword list, and word-count bounds, each in English and German). The mechanically checkable skeleton also covers the document frame: the leading H1 title's position and uniqueness, the emphasized subtitle paragraph with its canonical wordings, the closing references section, the retired metadata keys, and the deterministic language-inference rule. Beside it, the data MAY carry the supervisor feedback's readiness-gate phrase in English and German. All semantic rules (analytical RQ phrasing, high-level introduction, explicit delta to prior work, tone, redundancy, the six substance tests, the information-density rule, whether the timeline actually names a timeframe, and whether a name in the title denotes a tool at all) SHALL remain prose guidance for agents.
+Machine-readable guidance data SHALL be limited to the mechanically checkable skeleton: canonical section titles (English and German), section order, the methodology-to-subsections table, forbidden-heading patterns, `min_references`, the reference-density estimation constant, the timeline size constraint, research-question list conventions, the default page limit with its words-per-page estimation constant, and the mechanically matchable thesis-title tells (implementation-opener patterns, a closed buzzword list, and word-count bounds, each in English and German). The mechanically checkable skeleton also covers the document frame: the leading H1 title's position and uniqueness, the emphasized subtitle paragraph with its canonical wordings, the closing references section, the retired metadata keys, and the deterministic language-inference rule. Beside it, the data MAY carry the readiness-gate phrase in English and German. All semantic rules (analytical RQ phrasing, high-level introduction, explicit delta to prior work, tone, redundancy, the six substance tests, the information-density rule, whether the timeline actually names a timeframe, and whether a name in the title denotes a tool at all) SHALL remain prose guidance for agents.
 
 Whether a sentence, a citation, or a technical term serves a research question is a semantic rule of exactly this kind. Mechanical checks MAY report that a reference is defined and never cited; they SHALL NOT judge whether the proposal needs it.
 
@@ -337,8 +337,8 @@ Whether a sentence, a citation, or a technical term serves a research question i
 - **THEN** the mechanical check reports it as uncited and states both admissible resolutions, and whether the proposal needs the entry stays with the agent
 
 #### Scenario: Readiness-gate phrase is data, its use is prose
-- **WHEN** the question is how supervisor feedback names the point its blocking points must be resolved by
-- **THEN** the default phrase per language is structured data a workspace overrides at its key path, while where the feedback uses it and which framings it excludes stay prose in the supervise skill
+- **WHEN** the question is how a review or supervisor feedback names the point blocking points must be resolved by
+- **THEN** the default phrase per language is structured data a workspace overrides at its key path, while where an output uses it and which framings it excludes stay prose in the guidelines and the judging skills
 
 ### Requirement: Structured data and prose must not drift
 Every canonical title present in the structured guidance data SHALL appear verbatim in the prose guidance. Automated verification SHALL fail when they diverge.
@@ -699,19 +699,19 @@ The surface pattern of the rule (the same set of references cited on adjacent se
 - **THEN** the guidance identifies the paragraph as a summary of that source and directs it to thematic restructuring
 
 ### Requirement: Readiness classification
-The prose guidance SHALL define proposal readiness as supporting an informed decision to supervise the thesis, and SHALL state that this is distinct from a finalized execution protocol: a ready proposal may leave bounded execution decisions open. The guidance SHALL sort every finding a judging skill reports into exactly one of three classes:
+The prose guidance SHALL define a proposal as ready when the thesis can start from it, not when every execution decision is already made: it settles the research questions, the contribution, the method and the scope, and execution details are clarified early in the thesis. The guidance SHALL state that judging a proposal never demands a finalized execution protocol: a ready proposal may leave bounded execution decisions open. The guidance SHALL sort every finding a judging skill reports into exactly one of three classes:
 
 - **Proposal blockers** — failures of a substance test other than the necessity test: no answerable research question, an unclear contribution — literature grounding included, when the cited work is too thin to show what the thesis adds — a named tool, system, platform or application domain the research does not depend on, a method that cannot answer a question, a scope that cannot fit the stated months at the declared level, or an indispensable resource whose availability is doubtful. No other finding SHALL be a blocker. Necessity, density, title and citation-practice findings SHALL NOT block on their own. A name in the title that fails the swap test SHALL be reported as a swap-test blocker, not as a title finding. Non-serving material that obscures what the thesis contributes or asks SHALL be reported as the delta or research-question blocker it causes.
 - **Clarify early in the thesis** — decisions that matter for rigorous execution and can be settled by an initial pilot, a supervisor discussion or ordinary student judgement without changing a research question, the contribution or the methodology choice.
-- **Optional refinements** — improvements to presentation or execution that are not conditions of acceptance.
+- **Optional refinements** — improvements to presentation or execution that never hold up the start of the thesis.
 
-A finding SHALL be classified as clarify-early only when its **deferral record** can be filled: what needs deciding, why it matters, when or under what condition it is settled, a reasonable way to resolve it during the thesis that leaves the research questions, the contribution and the methodology choice intact, and whether an adverse outcome would require revisiting the proposal — answered "no", or "yes" with a named fallback under which every research question stays answerable as asked. A fallback that narrows or drops a research question does not fill the record. A finding whose record cannot be filled SHALL be a blocker, and every blocker SHALL carry a sentence naming the failed test and stating why the issue must be resolved before approval rather than during the thesis. That an element is not specified SHALL NOT by itself be such a reason.
+A finding SHALL be classified as clarify-early only when its **deferral record** can be filled: what needs deciding, why it matters, when or under what condition it is settled, a reasonable way to resolve it early in the thesis that leaves the research questions, the contribution and the methodology choice intact, and whether an adverse outcome would require revisiting the proposal — answered "no", or "yes" with a named fallback under which every research question stays answerable as asked. A fallback that narrows or drops a research question does not fill the record. A finding whose record cannot be filled SHALL be a blocker, and every blocker SHALL carry a sentence naming the failed test and stating why the issue must be resolved before the start of the thesis rather than early in it. That an element is not specified SHALL NOT by itself be such a reason.
 
 The guidance SHALL state the **optional-part test**: an element the proposal declares optional is struck from the plan; when every research question remains answerable without it, its arrangements — capacity, agreements, scheduling — SHALL NOT be blockers; when a research question falls with it, the element is not optional, and that inconsistency is the blocker.
 
 The guidance SHALL keep a **dependency safeguard**: an indispensable permission, ethics approval or data access — one without which a research question cannot be answered — whose availability is doubtful SHALL remain a blocker and SHALL NOT be deferred. Routine organisational detail and arrangements for optional evidence SHALL NOT be treated as such dependencies.
 
-A methodology contract element SHALL be satisfiable by a stated selection rule or candidate set; the instance — an exact model version, a sample size fixed by a pilot, a concrete capture convention — MAY be chosen during the thesis and documented there.
+A methodology contract element SHALL be satisfiable by a stated selection rule or candidate set; the instance — an exact model version, a sample size fixed by a pilot, a concrete capture convention — MAY be chosen early in the thesis and documented there.
 
 The guidance SHALL state a **stopping rule**: a proposal with no blocker is ready, whatever number of clarify-early items or refinements remain. That more detail could be added SHALL NOT lower a verdict, and no judging skill SHALL require anything beyond the applicable guidelines — the shipped defaults and the workspace `guidelines.md`, whose prose MAY raise an item to a blocker for its program.
 
@@ -731,19 +731,23 @@ The guidance SHALL state that **review rounds are monotone**: a finding about te
 
 #### Scenario: Indispensable access in doubt
 - **WHEN** the only data source for a research question is a partner company's internal records and access is still to be negotiated
-- **THEN** the doubtful access is a blocker under the executability test, with a sentence saying why it must be settled before approval
+- **THEN** the doubtful access is a blocker under the executability test, with a sentence saying why it must be settled before the start of the thesis
 
 #### Scenario: Blocker without a reason
 - **WHEN** a judging skill would report "the audit sample size is not specified" as a blocker
-- **THEN** the guidance rules it out: either the reviewer states why the question cannot be settled during the thesis, or the finding is a clarify-early item with its deferral record
+- **THEN** the guidance rules it out: either the reviewer states why the question cannot be settled early in the thesis, or the finding is a clarify-early item with its deferral record
 
 #### Scenario: Ready with open decisions
 - **WHEN** every substance test except possibly necessity passes and three clarify-early items remain
 - **THEN** the proposal is ready
 
 #### Scenario: Workspace raises the bar
-- **WHEN** a workspace `guidelines.md` states that the ethics approval must be granted before a proposal is accepted
+- **WHEN** a workspace `guidelines.md` states that the ethics approval must be granted before the start of the thesis
 - **THEN** a missing approval is a blocker for proposals in that workspace
+
+#### Scenario: Ready does not mean every decision is made
+- **WHEN** a proposal settles its research questions, contribution, method and scope and leaves the exact model versions and a sample size open
+- **THEN** the thesis can start from it and it is ready; those decisions are clarified early in the thesis, and no judging skill demands them first
 
 #### Scenario: Unchanged text does not climb
 - **WHEN** an earlier round classified a passage's open decision as clarify-early and the revision left that passage unchanged
@@ -842,3 +846,18 @@ Before the replacement, the guidance SHALL have the judge list the thesis's own 
 #### Scenario: Listing stays judgement
 - **WHEN** a skill applies the claim list
 - **THEN** the list is the judge's reading of the text, and no script, pattern rule or structured data decides a claim's scope
+
+### Requirement: Workspace gate phrase replaces the default in output
+The guidance SHALL state once, in its Readiness section, that "before the start of the thesis" names the default gate and that a workspace `[readiness.gate]` phrase replaces it wherever a skill's output names the gate. The classes, the deferral record and what blocks SHALL stay the same, and "early in the thesis" SHALL NOT be configurable.
+
+#### Scenario: Configured workspace reads one gate
+- **WHEN** a workspace sets `[readiness.gate] en = "before the thesis is registered"` and a skill judges a proposal there against the shipped guidelines
+- **THEN** every output that names the gate uses the workspace phrase, although the shipped prose says "before the start of the thesis", and no output names the start of the thesis as the gate
+
+#### Scenario: Phrase changes wording, not the bar
+- **WHEN** two workspaces differ only in their `[readiness.gate]` phrase
+- **THEN** the same proposal gets the same classes and the same verdict tier in both
+
+#### Scenario: One language configured
+- **WHEN** a workspace sets only `de` and a proposal is in English
+- **THEN** the output keeps "before the start of the thesis"

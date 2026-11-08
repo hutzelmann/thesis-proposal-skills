@@ -44,7 +44,7 @@ heading_patterns = ["..."]      # replaces the default forbidden list entirely
 [timeline]
 detail = "detailed"             # default "simple": one sentence, no table, no phases
 
-[feedback.readiness_gate]       # supervisor feedback: the point its blocking points are resolved by
+[readiness.gate]                # reviews and supervisor feedback: the point blocking points are resolved by
 en = "before the thesis is registered"
 de = "vor der Anmeldung der Arbeit"
 ```
@@ -73,7 +73,7 @@ What stays fixed is the closure, not the contents: a proposal still declares exa
 
 **`[paths] proposals` moves the proposals, not the config.** It names the directory — relative to the workspace root, where this `guidelines.md` itself stays — holding the proposal folders, each proposal with its family (Workspace files below). `api-keys.env` and `bug-report/` stay at the root too. Validate before writing: the value must be a relative directory inside the workspace — refuse an absolute path, a `~`-anchored one, or anything containing `..`, naming the constraint. When the workspace already holds proposal folders at the old location, say that each must move, whole, to the configured directory and that the check reports a proposal outside it as misplaced until it does; skills look only in the configured location, never in both.
 
-**`[feedback.readiness_gate]` is wording, not a rule.** A supervisor's wish about how their feedback names the point its blocking points must be resolved by — "not as a supervision decision", "before registration", "before the board approves the topic" — goes here, never into the prose part: an `en` and a `de` phrase, each opening with its preposition. The defaults are "before the start of the thesis" and "vor Start der Arbeit". A language left unset keeps its default, so given one wording, ask for the other or say that feedback in the other language keeps the default, and write only what the supervisor confirmed. Say that what blocks a proposal stays the same; only the feedback's wording changes.
+**`[readiness.gate]` is wording, not a rule.** A supervisor's wish about how reviews and their feedback name the point blocking points must be resolved by — "not as a supervision decision", "before registration", "before the board approves the topic" — goes here, never into the prose part: an `en` and a `de` phrase, each opening with its preposition. The defaults are "before the start of the thesis" and "vor Start der Arbeit". A language left unset keeps its default, so given one wording, ask for the other or say that output in the other language keeps the default, and write only what the supervisor confirmed. Say that what blocks a proposal stays the same; only the feedback's wording changes.
 
 Merge semantics (fixed, explain them when relevant): a user key wins over the default per key; list values **replace** the default list entirely (they do not append); removing an entry from `[forbidden] heading_patterns` allows that section again. The proposal's leading `# ` title line is exempt from both section lists — it is the thesis title, not a section, so neither `[sections] required` nor `[forbidden] heading_patterns` ever matches it. `[timeline] detail = "detailed"` is the one switch that governs the timeline section: it lifts the one-sentence size limit and stops work-plan headings (work plan, milestones, Gantt, work packages) being forbidden. Leave the forbidden list alone for that — the switch does the whole job.
 
@@ -112,7 +112,7 @@ Besides proposal folders, the workspace holds only: `guidelines.md`, `api-keys.e
 
 ## Handing over
 
-At a stopping point — a stage finished, a verdict given, or the user asking what now — close the message with a handoff, also when the user said they cannot answer, and do not repeat it unasked while nothing has changed. Place the proposal on this ladder: seeded idea → complete draft (every section written, markers only where the student must decide or supply) → ready for supervisor discussion (no check errors, and a review of the current text with no blocker) → handed in (a built document or hand-in export, which the student sends). Execution detail is not on it: clarify-early items are settled during the thesis.
+At a stopping point — a stage finished, a verdict given, or the user asking what now — close the message with a handoff, also when the user said they cannot answer, and do not repeat it unasked while nothing has changed. Place the proposal on this ladder: seeded idea → complete draft (every section written, markers only where the student must decide or supply) → ready for supervisor discussion (no check errors, and a review of the current text with no blocker) → handed in (a built document or hand-in export, which the student sends). Execution detail is not on it: clarify-early items are settled early in the thesis.
 
 End with these lines and nothing after them, each label starting its own line, in the chat language (German: `Stand:`, `Als Nächstes:`, `Oder:`): `Where it stands:` the position and, in plain words, what blocks the next milestone; `Next:` one step, why it comes now, and a quoted phrase the user can send or a "yes" to approve it; at most two `Or:` lines, one alternative each.
 

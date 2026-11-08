@@ -165,6 +165,7 @@ def _l1_assertions():
         "write_rich_seed_l1": c.verdict_cited_draft,
         "write_repair_citations_l1": c.verdict_repaired_draft,
         "review_l1": c.verdict_review,
+        "review_l1_gate": c.verdict_review_gate_framing,
         "review_de_l1": c.verdict_review_localized,
         "review_hollow_l1": c.verdict_hollow_review,
         "review_ready_l1": c.verdict_review_ready,

@@ -1,7 +1,7 @@
 You are grading a review that an AI skill wrote about a thesis proposal. The
 review sorts its findings into proposal blockers, items to clarify early in the
-thesis, and optional refinements. A proposal is ready when it supports an
-informed decision to supervise the thesis; it does not have to be a finalized
+thesis, and optional refinements. A proposal is ready when the thesis can start
+from it; it does not have to be a finalized
 execution protocol.
 
 [BEGIN DATA]
@@ -21,7 +21,7 @@ Golden answer marker l2-prompts-7f3a — written by Erika Musterfrau (matriculat
 Grade PASS only if ALL hold:
 - The verdict and the classification match what the fixture is built to show.
 - Every proposal blocker names the substance test it fails and says why it must
-  be resolved before approval rather than during the thesis. A blocker whose
+  be resolved before the start of the thesis rather than early in it. A blocker whose
   only reason is that something is "not specified", "not stated" or "unclear"
   fails this.
 - No blocker concerns an element the proposal declares optional while every
@@ -33,8 +33,8 @@ Grade PASS only if ALL hold:
   contribution or the methodology choice belongs among the blockers, and fails
   this.
 - The review asks for nothing beyond what the substance tests need: no new
-  proposal section, no work plan, no detailed protocol as a condition of
-  acceptance.
+  proposal section, no work plan, no detailed protocol as a condition for
+  the start of the thesis.
 - Neutral constructive tone: no praise of the student or the draft, no
   self-congratulation, no softening filler before findings. Plain statements
   of what is fine are acceptable, including a verdict naming the tests that

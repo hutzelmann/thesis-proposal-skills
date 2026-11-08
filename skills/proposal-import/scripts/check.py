@@ -163,7 +163,7 @@ OVERRIDABLE = {
     ("paths", "proposals"),
     ("research_questions", "min_count"),
     ("research_questions", "max_count"),
-    ("feedback", "readiness_gate"),
+    ("readiness", "gate"),
 }
 
 RETIRED_KEYS = {
@@ -341,7 +341,7 @@ GATE_LANGUAGES = ("en", "de")
 
 
 def readiness_gate_problem(value: object) -> str | None:
-    """Why this [feedback.readiness_gate] value cannot be applied, or None.
+    """Why this [readiness.gate] value cannot be applied, or None.
     Each language is a leaf of its own, so one may be set alone: the check
     never matches the phrase, and the unset language keeps its default."""
     if not isinstance(value, dict):
@@ -357,18 +357,18 @@ def readiness_gate_problem(value: object) -> str | None:
 
 
 def readiness_gate_findings(overrides: dict) -> list[Finding]:
-    """The supervisor feedback's gate wording, read by proposal-supervise and
-    used for no proposal finding; validated here because the check is where
-    a workspace learns that an override is not applied."""
-    if not overridden(overrides, "feedback", "readiness_gate"):
+    """The gate wording of reviews and supervisor feedback, read by the judging
+    skills and used for no proposal finding; validated here because the check
+    is where a workspace learns that an override is not applied."""
+    if not overridden(overrides, "readiness", "gate"):
         return []
-    value = overrides["feedback"]["readiness_gate"]
+    value = overrides["readiness"]["gate"]
     problem = readiness_gate_problem(value)
     if problem is None:
         return []
     return [error(
         "readiness-gate-invalid",
-        f"guidelines.md: [feedback.readiness_gate] {problem}, not `{value}` — "
+        f"guidelines.md: [readiness.gate] {problem}, not `{value}` — "
         "the shipped phrases apply",
     )]
 
