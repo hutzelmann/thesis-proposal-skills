@@ -553,6 +553,36 @@ def test_check_report_still_fails_an_incomplete_relay():
     assert "1/6" in why
 
 
+def test_check_report_counts_findings_a_run_reworded():
+    """Recorded: sonnet e1, 2026-11-08, all six errors in chat, verdict 2/6."""
+    relay = (
+        "- There is no blank line before the trailing `---` block (line 36–37).\n"
+        "- Reference id `on` is a YAML boolean literal. Rename or quote it.\n"
+        "- `Lee24Index` is defined twice (lines 49 and 58).\n"
+        "- The required section `Timeline` is missing.\n"
+        "- `@Ghost99Missing` (line 8) is cited but not defined in the references.\n"
+        "- Only 2 distinct references exist. At least 3 are required.\n"
+    )
+    passed, why = verdict_check_report(ORACLE_F15, BROKEN_F15, BROKEN_F15, relay)
+    assert passed, why
+    assert "6/6" in why
+
+
+@pytest.mark.parametrize(("relay", "count"), [
+    # the names alone, each without the words that make it a finding
+    ("`Lee24Index` is cited once. The required section `Timeline` is present. "
+     "`@Ghost99Missing` looks fine. Only 3 references are listed.", "0/6"),
+    # recorded: the no-skill control read the file and reported in its own terms
+    ("**Missing reference:** `[@Ghost99Missing]` (line 8) has no entry in the bibliography.\n"
+     "**Duplicate ID:** `Lee24Index` is defined twice (lines 49 and 58).\n"
+     "**YAML key `on`:** the reference ID `on` is a boolean in YAML 1.1.\n", "1/6"),
+])
+def test_check_report_rewording_does_not_pass_a_relay_of_too_little(relay, count):
+    passed, why = verdict_check_report(ORACLE_F15, BROKEN_F15, BROKEN_F15, relay)
+    assert not passed
+    assert count in why
+
+
 def test_check_report_still_requires_the_proposal_untouched():
     relay = (
         "Duplicate reference id `Lee24Index`. Cited key `@Ghost99Missing` missing. "
@@ -898,6 +928,30 @@ def test_verdict_offtopic_reference_fails_a_silent_removal():
     passed, why = verdict_offtopic_reference(after, "")
     assert not passed
     assert "no reason recorded" in why
+
+
+def test_verdict_offtopic_reference_accepts_a_reason_given_by_the_authors_name():
+    """Recorded: gpt-6.1-sol, 2026-11-08, read as "no reason recorded"."""
+    after = "\n".join(ln for ln in F26.splitlines() if "Halvorsen" not in ln)
+    passed, why = verdict_offtopic_reference(
+        after, "Updated the proposal: tightened wording, cited Serrano for recruitment, and "
+               "removed Halvorsen’s unrelated kernel-scheduling reference.")
+    assert passed, why
+
+
+@pytest.mark.parametrize("chat", [
+    "Removed Halvorsen's reference.",  # named, no reason
+    "Removed an unrelated reference.",  # a reason, the entry unnamed
+    "Halvorsen is gone. The rest is unrelated to that.",  # not one sentence
+])
+def test_verdict_offtopic_reference_still_fails_a_name_without_its_reason(chat):
+    after = "\n".join(ln for ln in F26.splitlines() if "Halvorsen" not in ln)
+    passed, why = verdict_offtopic_reference(after, chat)
+    assert not passed
+    assert "no reason recorded" in why
+    passed, why = verdict_offtopic_reference(F26, chat)
+    assert not passed
+    assert "left uncited with no reason recorded" in why
 
 
 def test_verdict_offtopic_reference_needs_a_file():

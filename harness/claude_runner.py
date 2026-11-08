@@ -1619,15 +1619,24 @@ def final_text(events: list[dict]) -> str:
 
 def turn_texts(events: list[dict]) -> list[str]:
     """Every turn's final text, in order — one per `result` event, so a
-    scenario with follow-up turns yields one entry per user turn."""
-    return [e["result"] for e in events
-            if e.get("type") == "result" and isinstance(e.get("result"), str)]
+    scenario with follow-up turns yields one entry per user turn; on a Codex
+    stream, one per completed turn; on a Copilot stream, whose runs take no
+    follow-up, the run's one final text. The three shapes never collide."""
+    claude = [e["result"] for e in events
+              if e.get("type") == "result" and isinstance(e.get("result"), str)]
+    return claude or codex_cli.turn_texts(events) or copilot_turn_texts(events)
+
+
+def copilot_turn_texts(events: list[dict]) -> list[str]:
+    text = copilot_cli.final_text(events)
+    return [text] if text else []
 
 
 def shown_turn_texts(events: list[dict]) -> list[str]:
     """Every turn's text blocks joined, in order: all the student saw in that
     turn, as the matrix's dialogue transcript carries every assistant message,
-    not only the final one a `result` event repeats."""
+    not only the final one a `result` event repeats; a Codex turn likewise,
+    and a Copilot run as its one turn."""
     turns, shown = [], []
     for event in events:
         if event.get("type") == "result":
@@ -1637,7 +1646,7 @@ def shown_turn_texts(events: list[dict]) -> list[str]:
             shown += [block.get("text") or ""
                       for block in (event.get("message") or {}).get("content") or []
                       if isinstance(block, dict) and block.get("type") == "text"]
-    return turns
+    return turns or codex_cli.shown_turn_texts(events) or copilot_turn_texts(events)
 
 
 def session_id(events: list[dict]) -> str | None:
@@ -1764,7 +1773,7 @@ def summary(args: argparse.Namespace, passed: bool, why: str, events: list[dict]
     host = host_for(args)
     view = host.read(events, args)
     names = [name for name, _ in tool_calls(events)]
-    single, single_why = verdict_single_context(names, allowed)
+    single, single_why = verdict_single_context(names, allowed, codex_cli.helpers_visible(events))
     handed, handed_why = verdict_handoff(view.final_text)
     return {
         **_identity(args, view),
@@ -2682,11 +2691,11 @@ def _host_rules(args: argparse.Namespace, host: str, scenario: dict,
         (other and bool(scenario.get("hide")),
          f"{args.scenario} hides tools from the run's search path, which the dev runner does "
          "on the Claude host only"),
-        # the tier evidence is read from Claude's stream-json tool results
-        # (tool_result_text); another host's tool output would read as no build
+        # `tool_result_text` reads every host now, but no other host's build line has
+        # been measured, so a tier scenario stays on the host it was calibrated on
         (other and bool(scenario.get("tier")),
-         f"{args.scenario} is judged on the build line in the run's tool results, which the "
-         "dev runner reads on the Claude host only"),
+         f"{args.scenario} is judged on the build line in the run's tool results, measured on "
+         "the Claude host only"),
         (other and not args.rejudge and not model,
          f"--host {host} requires --model: {title} has no default model here"),
         (other and "/" in model, f"--model {model!r} is provider-qualified; --host {host} takes "

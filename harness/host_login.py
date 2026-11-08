@@ -2082,6 +2082,46 @@ def access_expires(home_dir: Path, now: float | None = None) -> str:
     return f"in {_span(delta)}" if delta >= 0 else f"expired {_span(-delta)} ago"
 
 
+# How long ahead `refresh_expires` warns: `host-login` is the user's, so a measuring
+# session needs the warning before the day the login stops. The login lapsed
+# unannounced on 2026-11-02 while its status still read `logged_in: yes`.
+REFRESH_WARN_S = 7 * 86400
+
+
+def refresh_seconds_left(home_dir: Path, now: float | None = None) -> float | None:
+    """Seconds until the login's refresh token lapses, from `refreshTokenExpiresAt`
+    alone; None when the file does not say. Negative once it has lapsed."""
+    try:
+        value = json.loads((home_dir / CREDENTIALS).read_text(encoding="utf-8"))[
+            "claudeAiOauth"]["refreshTokenExpiresAt"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(value, int):
+        return None
+    return value / 1000 - (time.time() if now is None else now)
+
+
+def refresh_expires(home_dir: Path, now: float | None = None) -> str:
+    """The login's remaining life, with the remedy once it is close."""
+    left = refresh_seconds_left(home_dir, now)
+    if left is None:
+        return "unknown"
+    if left < 0:
+        return f"expired {_span(-left)} ago"
+    warning = f"; renew with `{LOGIN_COMMAND}`" if left < REFRESH_WARN_S else ""
+    return f"in {_span(left)}{warning}"
+
+
+def check_refresh(home_dir: Path) -> LoginProblem | None:
+    """A lapsed refresh token: the host may still report the login, and the next
+    run would not start."""
+    left = refresh_seconds_left(home_dir)
+    if left is None or left >= 0:
+        return None
+    return LoginProblem(f"the harness login's refresh token lapsed {_span(-left)} ago",
+                        f"run `{LOGIN_COMMAND}`")
+
+
 RUNS_USE = {LoginSource.HARNESS: "harness",
             LoginSource.TOKEN: f"token ({LONG_LIVED_TOKEN} exported)",
             LoginSource.OPERATOR: f"operator ({OPT_IN_VAR})"}
@@ -2107,6 +2147,7 @@ def status_report(record: HostLogin, home_dir: Path, status: Mapping,
                                    == home_dir.resolve()),
         "clean": ", ".join(offenders) if offenders else _yes(home_dir.is_dir()),
         "access_expires": access_expires(home_dir),
+        "refresh_expires": refresh_expires(home_dir),
         "runs_use": RUNS_USE[planned_source(environ)],
     }
 
@@ -2143,7 +2184,7 @@ def cmd_status(record: HostLogin, args: argparse.Namespace,
     for key, value in status_report(record, home_dir, status, environ).items():
         print(f"{key}: {value}")
     problem = problem or (check_presence(home_dir) or check_home(record, home_dir)
-                          or check_status(status, home_dir))
+                          or check_status(status, home_dir) or check_refresh(home_dir))
     if problem:
         print(refusal(problem), file=sys.stderr)
         return EXIT_NOT_READY

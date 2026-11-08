@@ -293,6 +293,26 @@ def test_a_cold_revision_as_a_bare_edit_fails(monkeypatch, capsys):
     assert "without the writing skill" in capsys.readouterr().out
 
 
+def test_the_judge_reads_a_codex_runs_conversation(tmp_path):
+    """Recorded: `--rejudge --host codex` found "no artifact" on 6 of 6 handoff runs."""
+    scenario = SCENARIOS["handoff_ready"]
+    closing = "Where it stands: ready.\nNext: Build a PDF for your supervisor."
+    codex = [{"type": "turn.started"},
+             {"type": "item.completed", "item": {"id": "item_1", "type": "agent_message",
+                                                 "text": "Reading the review."}},
+             {"type": "item.completed", "item": {"id": "item_2", "type": "agent_message",
+                                                 "text": closing}},
+             {"type": "turn.completed", "usage": {}}]
+    save_events(codex, tmp_path)
+    artifact = l2_artifact("handoff_ready", scenario, tmp_path)
+    assert artifact.startswith("USER: ")
+    assert artifact.endswith(closing)
+    assert "Reading the review." not in artifact
+    # a run that never finished its turn still has nothing to grade
+    save_events(codex[:-1], tmp_path)
+    assert l2_artifact("handoff_ready", scenario, tmp_path) is None
+
+
 def test_the_judge_reads_the_saved_conversation(tmp_path):
     scenario = SCENARIOS["handoff_review_feedback"]
     save_events(stream("Review written.") + stream(WHAT_NOW_CHAT), tmp_path)

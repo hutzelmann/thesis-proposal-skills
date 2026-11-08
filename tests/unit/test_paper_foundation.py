@@ -118,6 +118,49 @@ def test_the_request_answers_every_preamble_item():
 # ---------- what the run read -------------------------------------------------
 
 
+def codex_read(output: str) -> list[dict]:
+    return [{"type": "item.completed", "item": {
+        "id": "item_4", "type": "command_execution",
+        "command": "/usr/bin/zsh -lc \"sed -n '1,22p' quieter-pagers.txt\"",
+        "aggregated_output": output, "exit_code": 0, "status": "completed"}}]
+
+
+def test_tool_result_text_reads_a_codex_command_and_a_copilot_tool():
+    """Recorded: gpt-6.1-sol read the slice with `sed -n`, verdict "never read"."""
+    assert "the slice" in tool_result_text(codex_read("the slice"))
+    copilot = [{"type": "tool.execution_complete", "data": {
+        "toolCallId": "t2", "success": True, "result": {"content": "short",
+                                                        "detailedContent": "the slice"}}}]
+    assert tool_result_text(copilot) == "the slice"
+    assert tool_result_text([{"type": "item.completed", "item": {
+        "type": "agent_message", "text": "chat"}}]) == ""
+    assert tool_result_text([{"type": "tool.execution_complete", "data": {
+        "toolCallId": "t1", "success": True}}]) == ""
+
+
+def test_a_codex_run_is_held_to_the_same_paper_verdict():
+    chat = ("I read the Abstract, the Introduction, Threats to Validity, Future Work, and "
+            "Conclusion. When you say “something similar”, what would you want to change?")
+    slice_text = f"Our Threats to Validity note a {PAPER_SLICE_SIGNALS[0]}."
+    passed, why = verdict_paper_foundation(chat, tool_result_text(codex_read(slice_text)), {})
+    assert passed, why
+    # the negatives: Method read through the shell, and the paper not read at all
+    overread = tool_result_text(codex_read(f"{slice_text}\n{PAPER_UNREAD_MARKERS[0]}"))
+    passed, why = verdict_paper_foundation(chat, overread, {})
+    assert not passed
+    assert "Method/Results read" in why
+    passed, why = verdict_paper_foundation(chat, tool_result_text(codex_read("## 3 Method")), {})
+    assert not passed
+    assert "never read" in why
+
+
+def test_assistant_text_reads_a_codex_runs_every_message():
+    events = [{"type": "item.completed", "item": {"type": "agent_message", "text": "first"}},
+              {"type": "item.completed", "item": {"type": "command_execution", "command": "x"}},
+              {"type": "item.completed", "item": {"type": "agent_message", "text": "second"}}]
+    assert assistant_text(events) == "first\n\nsecond"
+
+
 def test_tool_result_text_reads_string_and_block_content():
     events = [
         *tool_events("first result"),

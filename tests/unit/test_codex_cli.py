@@ -34,7 +34,7 @@ import routing
 import workspace_guard
 from helpers import PROC_FDS, REGISTRY_PATH, json_path, reusing_lstat, saved_stream
 from host_login import CODEX, LoginProblem, refusal
-from l1_checks import verdict_single_context, verdict_supervise_verifier
+from l1_checks import PROMPT_UNREADABLE, verdict_single_context, verdict_supervise_verifier
 
 STREAMS = Path(__file__).resolve().parent / "data" / "codex_streams"
 WS = Path(tempfile.gettempdir()) / "devrun-check_report-fixture"  # never created
@@ -898,6 +898,87 @@ def test_the_canonical_calls_reach_the_shared_verdicts():
     assert not single
     assert "Agent" in why
     assert verdict_single_context([name for name, _ in calls], 1)[0]
+
+
+def test_a_code_mode_spawn_reads_as_one_agent_with_the_prompt_unreadable():
+    """testing-harness spec: Codex code-mode spawn. Recorded: the exec stream shows
+    only the `wait`, the session record the spawn."""
+    calls = routing.tool_calls(stream("code-mode-spawn"))
+    assert [name for name, _ in calls].count("Agent") == 1
+    assert ("Agent", {PROMPT_UNREADABLE: True}) in calls
+    names = [name for name, _ in calls]
+    assert verdict_single_context(names, 1)[1] == "1 helper-agent call(s) within the allowance of 1"
+    single, why = verdict_single_context(names, 0)
+    assert not single
+    assert "Agent" in why
+
+
+def test_a_code_mode_verifier_says_the_brief_went_unread_and_never_passes_silently():
+    calls = routing.tool_calls(stream("code-mode-spawn"))
+    passed, why = verdict_supervise_verifier(calls)
+    assert passed
+    assert "not readable" in why
+    # the negative: a spawn from a run that never opened the brief still fails
+    blind = [(name, inp) for name, inp in calls if "verifier-brief" not in str(inp)]
+    passed, why = verdict_supervise_verifier(blind)
+    assert not passed
+    assert "never read the verifier brief" in why
+    # and a stream with no spawn at all, whatever it read
+    passed, why = verdict_supervise_verifier([c for c in calls if c[0] != "Agent"])
+    assert not passed
+    assert "no subagent started" in why
+
+
+def test_a_recorded_spawn_prompt_decides_the_verdict_when_the_record_keeps_it():
+    """`arguments` survive the reduction for the spawn only."""
+    lines = ['{"type":"response_item","payload":{"type":"function_call",'
+             '"namespace":"collaboration","name":"spawn_agent",'
+             '"arguments":"{\\"message\\":\\"Follow references/verifier-brief.md\\"}"}}',
+             '{"type":"response_item","payload":{"type":"function_call",'
+             '"namespace":"collaboration","name":"wait_agent","arguments":"{\\"secret\\":1}"}}']
+    records = codex_cli.reduce_rollout(lines)
+    assert "verifier-brief" in records[0]["prompt"]
+    assert records[1] == {"type": "codex.tool", "name": "collaboration.wait_agent"}
+    assert verdict_supervise_verifier(codex_cli.codex_tool_calls(records))[1] == (
+        "fresh verifier started with the brief")
+    records[0]["prompt"] = '{"message":"Look around the workspace"}'
+    passed, why = verdict_supervise_verifier(codex_cli.codex_tool_calls(records))
+    assert not passed
+    assert "none with the verifier brief" in why
+
+
+def test_an_item_and_a_record_of_one_spawn_count_once():
+    events = [*stream("helper-spawn"), {"type": "codex.tool", "name": codex_cli.SPAWN_TOOL}]
+    assert [name for name, _ in codex_cli.codex_tool_calls(events)].count("Agent") == 1
+    events.append({"type": "codex.tool", "name": codex_cli.SPAWN_TOOL})
+    assert [name for name, _ in codex_cli.codex_tool_calls(events)].count("Agent") == 2
+
+
+def test_the_probe_says_when_a_stream_could_not_show_a_spawn():
+    """A Codex stream without its session record cannot show a code-mode spawn,
+    so "no helper agents" would be a claim it cannot make."""
+    recorded = stream("success")
+    assert codex_cli.helpers_visible(recorded)
+    assert verdict_single_context([], 0, True)[1] == "no helper agents spawned"
+    exec_only = [e for e in recorded if not str(e.get("type")).startswith("codex.")]
+    assert not codex_cli.helpers_visible(exec_only)
+    passed, why = verdict_single_context([], 0, codex_cli.helpers_visible(exec_only))
+    assert passed
+    assert "could not show one" in why
+    # a spawn it can see still fails over the allowance either way
+    assert not verdict_single_context(["Agent"], 0, False)[0]
+    assert codex_cli.helpers_visible([{"type": "assistant", "message": {"content": []}}])
+
+
+def test_turn_texts_read_each_completed_turn():
+    events = stream("code-mode-spawn")
+    [closing] = codex_cli.turn_texts(events)
+    assert closing.startswith("A fresh verifier checked the draft")
+    assert codex_cli.shown_turn_texts(events) == [closing]
+    # a run that ended before `turn.completed` has no turn to grade
+    assert codex_cli.turn_texts(stream("no-turn-completed")) == []
+    claude = [{"type": "result", "result": "x"}]
+    assert codex_cli.turn_texts(claude) == []
 
 
 def test_claude_streams_give_the_same_calls_as_before():

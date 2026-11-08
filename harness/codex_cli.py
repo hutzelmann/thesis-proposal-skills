@@ -89,6 +89,7 @@ import host_login
 import workspace_guard
 from host_login import CODEX, MARKER, LoginProblem, LoginSource, login_remedy, refusal
 from hosts import RunView, needs_network
+from l1_checks import PROMPT_UNREADABLE
 
 # ---------- the command (design Decisions 5 and 6) ---------------------------------------
 
@@ -703,6 +704,10 @@ _SKILL_FILE = re.compile(r"\(file: ([^)\n]+?SKILL\.md)\)")
 _SKILL_ROOT = re.compile(r"^- `(r\d+)` = `([^`\n]+)`$", re.MULTILINE)
 _ALIASED = re.compile(r"(r\d+)/(.+)")
 CLOUD_SKILLS = "skills."
+# Code mode's subagent spawn, as the session record names it: the exec stream
+# shows no `collab_tool_call` for it (0.160, 10 of 10 supervise runs 2026-11-08).
+# The only argument the reduction keeps, since the verifier verdict reads it.
+SPAWN_TOOL = "collaboration.spawn_agent"
 
 
 def _session(payload: dict) -> list[dict]:
@@ -741,6 +746,8 @@ def _response_item(payload: dict) -> list[dict]:
         name = str(payload.get("name") or "")
         namespace = payload.get("namespace")
         full = f"{namespace}.{name}" if namespace else name
+        if full == SPAWN_TOOL and payload.get("arguments"):
+            return [{"type": "codex.tool", "name": full, "prompt": str(payload["arguments"])}]
         return [{"type": "codex.tool", "name": full}] if "." in full else []
     return []
 
@@ -838,9 +845,18 @@ ITEM_CALLS: dict[str, Callable[[dict], list[tuple[str, dict]]]] = {
 }
 
 
+def _recorded_spawns(events: list[dict], shown: int) -> list[tuple[str, dict]]:
+    """Spawns only the session record shows, past the `shown` the items gave. A
+    record without arguments says so, for the verifier verdict to report."""
+    records = [r for r in events if r.get("type") == "codex.tool" and r.get("name") == SPAWN_TOOL]
+    return [("Agent", {"prompt": r["prompt"]} if r.get("prompt") else {PROMPT_UNREADABLE: True})
+            for r in records[shown:]]
+
+
 def codex_tool_calls(events: list[dict]) -> list[tuple[str, dict]]:
     """(canonical tool name, input) per completed Codex item, in order, each
-    item once. A Claude stream gives none (its shape is `assistant` events)."""
+    item once, then the spawns only the session record shows. A Claude stream
+    gives none (its shape is `assistant` events)."""
     calls: list[tuple[str, dict]] = []
     seen: set[str] = set()
     for event in events:
@@ -851,7 +867,40 @@ def codex_tool_calls(events: list[dict]) -> list[tuple[str, dict]]:
         if item.get("id") is not None:
             seen.add(item["id"])
         calls += reader(item)
-    return calls
+    return calls + _recorded_spawns(events, sum(name == "Agent" for name, _ in calls))
+
+
+def helpers_visible(events: list[dict]) -> bool:
+    """Whether a stream can show a helper spawn: a Codex stream shows code mode's
+    only through the session record's reduction, so one without it cannot. Any
+    other stream carries its spawns in its own events."""
+    return not any(e.get("type") == "turn.started" for e in events) or any(
+        e.get("type") == "codex.session" for e in events)
+
+
+def turn_texts(events: list[dict]) -> list[str]:
+    """Each completed turn's closing agent message, in order: what a handoff
+    rubric grades. A Claude stream gives none."""
+    return [messages[-1] for messages in _turn_messages(events) if messages]
+
+
+def shown_turn_texts(events: list[dict]) -> list[str]:
+    """Every agent message of each completed turn, joined: all the student saw
+    in that turn, for a dialogue rubric."""
+    return ["\n\n".join(messages) for messages in _turn_messages(events)]
+
+
+def _turn_messages(events: list[dict]) -> list[list[str]]:
+    turns, shown = [], []
+    for event in events:
+        if event.get("type") == "turn.completed":
+            turns.append(shown)
+            shown = []
+        elif event.get("type") == "item.completed":
+            item = event.get("item")
+            if isinstance(item, dict) and item.get("type") == "agent_message":
+                shown.append(str(item.get("text") or ""))
+    return turns
 
 
 # ---------- readers and telemetry (design Decision 12) -------------------------------------------
@@ -1487,8 +1536,14 @@ def status(home: Path, environ: Mapping[str, str], *, live_quota: bool = False,
     if live_quota:
         lines["quota"] = "not read: the harness home is not ready"
         if adopted:
-            with host_login.run_lock(home):
-                quota = read_quota(home, environ)
+            # caught here, not in `host_login.main`: run as a script, that module is
+            # `__main__`, whose exception classes are not the ones this import raises
+            try:
+                with host_login.run_lock(home):
+                    quota = read_quota(home, environ)
+            except host_login.RunLockRefused as refused:
+                lines["quota"] = f"not read: {refused.problem.cause}"
+                return lines, problem or refused.problem
             lines["quota"] = describe(quota)
             problem = problem or quota_problem(quota)
     return lines, problem

@@ -3,7 +3,8 @@
 Synthetic inputs for the Codex host of the dev runner (`harness/codex_cli.py`,
 change `add-codex-dev-runner`). **Every file here is synthetic** except
 `features-0160-ok.txt`, a reduction of a feature listing the real CLI printed
-offline (below). None was recorded from a run: no ChatGPT login existed in the
+offline (below), and `code-mode-spawn.jsonl`, reduced from a recorded supervise
+run. Apart from that one, none was recorded from a run: no ChatGPT login existed in the
 harness home when they were written, and no Codex model call was made. The field names follow the Codex sources at
 the pinned minimum CLI version, tag `rust-v0.160.0`:
 
@@ -43,6 +44,7 @@ Claude.
 | `success.jsonl` | synthetic, `exec_events.rs` + reduced `protocol.rs` records @ rust-v0.160.0 | the shape that passes every guard: provider `openai`, plan `plus`, a credits block with zero balance, one workspace skill (`r0/proposal-check/SKILL.md`, `r0` naming the workspace's `.agents/skills` in the record's `roots`), the turn model `gpt-fixture-a` read as the served one, the last `agent_message` as final text, `input_tokens` including `cached_input_tokens`, quota before and after |
 | `skill-read.jsonl` | synthetic, `exec_events.rs` @ rust-v0.160.0 | a `cat …/.agents/skills/proposal-check/SKILL.md` command reads as a `Skill` call naming `proposal-check` (and a later `sed` read of another skill does not change the route); a repeated `item.completed` id is counted once |
 | `helper-spawn.jsonl` | synthetic, `exec_events.rs` (`CollabToolCallItem`) @ rust-v0.160.0 | `collab_tool_call` `spawn_agent` reads as `Agent` carrying the verifier-brief prompt; `wait` reads as `collab:wait`; a `file_change` reads as `Edit` |
+| `code-mode-spawn.jsonl` | reduced from a recorded `supervise_ready` run on gpt-6.1-sol, codex-cli 0.160, 2026-11-08; model name replaced | a code-mode spawn: no `collab_tool_call` item shows it, only the session record's `collaboration.spawn_agent`, which names no prompt. It reads as `Agent`, and the run read the brief itself |
 | `mcp-call.jsonl` | synthetic, `exec_events.rs` (`McpToolCallItem`) @ rust-v0.160.0 | an MCP call reads as `mcp__docs__publish` and makes the run untested for isolation |
 | `foreign-skill.jsonl` | synthetic, skills block of `protocol.rs` @ rust-v0.160.0, locators in the 0.160 rendering (below) | a `codex.skills` locator (`r0/grill-me/SKILL.md`) whose root is a home `.agents/skills` (`__HOME_SKILLS__`): untested for isolation, the resolved path named |
 | `cloud-skill-tool.jsonl` | synthetic, the `skills` tool namespace of `ext/skills/src/tools_mod.rs` (`SKILLS_NAMESPACE`) @ rust-v0.160.0 | a `codex.tool` in the `skills` namespace: untested for isolation |

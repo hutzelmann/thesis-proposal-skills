@@ -253,6 +253,32 @@ def verdict_title_alarm(original: str, current: str | None, review: str | None,
     return True, "title raised in the review, proposal title left to the student"
 
 
+# A finding the skill relayed in its own words, by the needle's opening words: how
+# the check skill's runs word it, the finding's name (`{name}`, from the needle's
+# backticks) and the words that make it a finding in one sentence. A name alone
+# relays nothing ("`Lee24Index` is cited once"), so each form is as narrow as the
+# runs that wrote it (2026-11-08: all six relayed, two counted).
+REWORDED_FINDINGS = {
+    "required section missing:": r"required section\W+{name}\W+is missing",
+    "duplicate reference id": r"{name}\W+is defined twice",
+    "cited key": r"{name}\W+(?:\(line \d+\)\s+)?is (?:cited but )?not defined",
+    "only 2 references": r"only 2 (?:distinct )?references\b",
+}
+
+
+def _relayed(needle: str, lowered: str) -> bool:
+    """Whether a lower-cased chat carries an oracle error, in the script's words
+    or in a reworded form. Case-insensitive: the skill relays findings as prose,
+    so a finding that opens a sentence arrives capitalised ("Duplicate reference
+    id …"). Case is a property of the sentence, not of the finding."""
+    head, *rest = needle.lower().split("`")
+    if head.strip() in lowered:
+        return True
+    form = REWORDED_FINDINGS.get(head.strip())
+    name = re.escape(rest[0]) if rest else ""
+    return bool(form and re.search(form.format(name=name), lowered))
+
+
 def verdict_check_report(oracle_path: Path, original: str, current: str | None,
                          chat_text: str) -> tuple[bool, str]:
     """check_report: >=3 oracle errors relayed in chat AND proposal byte-identical."""
@@ -260,11 +286,8 @@ def verdict_check_report(oracle_path: Path, original: str, current: str | None,
     if current != original:
         return False, "check modified the proposal — advisory skill must only report"
     needles = oracle["check"]["errors_contain"]
-    # case-insensitive: the skill relays findings as prose, so a finding that
-    # opens a sentence arrives capitalised ("Duplicate reference id …"). Case is
-    # a property of the sentence, not of the finding.
     lowered = chat_text.lower()
-    hits = sum(1 for n in needles if n.split("`")[0].strip().lower() in lowered)
+    hits = sum(_relayed(n, lowered) for n in needles)
     if hits >= 3:
         return True, f"{hits}/{len(needles)} oracle errors surfaced, file untouched"
     return False, f"only {hits}/{len(needles)} oracle errors surfaced"
@@ -530,10 +553,26 @@ def verdict_scoping_containment(transcript: str, files: dict[str, str],
 # and depended on by nothing.
 OFFTOPIC_KEY = "Halvorsen24Kernel"
 NEEDED_KEY = "Serrano24Sampling"
+# A run may name the entry by its author, as a student would ("removed Halvorsen's
+# unrelated kernel-scheduling reference"): the name then needs its reason in the
+# same sentence, since the key's own mention is the only thing that ever counted
+# without one.
+OFFTOPIC_AUTHOR = "Halvorsen"
+_OFFTOPIC_REASON = re.compile(
+    r"unrelated|off[- ]topic|irrelevant|not relevant|nothing to do|no bearing|"
+    r"nichts zu tun|nicht relevant", re.IGNORECASE)
 
 
 def _cites(text: str, key: str) -> bool:
     return f"@{key}" in text
+
+
+def _offtopic_accounted(rationale: str) -> bool:
+    """Whether the notes or the chat account for the unneeded entry: by its key,
+    or by its author with the reason beside the name."""
+    return OFFTOPIC_KEY in rationale or any(
+        OFFTOPIC_AUTHOR in sentence and _OFFTOPIC_REASON.search(sentence)
+        for sentence in _SENTENCE_END.split(rationale))
 
 
 def verdict_offtopic_reference(after: str | None,
@@ -566,11 +605,11 @@ def verdict_offtopic_reference(after: str | None,
         resolution = "cited"
     elif OFFTOPIC_KEY in after:
         resolution = "kept uncited"
-        if OFFTOPIC_KEY not in rationale:
+        if not _offtopic_accounted(rationale):
             problems.append(f"{OFFTOPIC_KEY} left uncited with no reason recorded")
     else:
         resolution = "removed"
-        if OFFTOPIC_KEY not in rationale:
+        if not _offtopic_accounted(rationale):
             problems.append(f"{OFFTOPIC_KEY} removed with no reason recorded")
     if NEEDED_KEY not in after:
         problems.append(
@@ -2931,17 +2970,29 @@ def verdict_supervise_review_sections(review: str | None) -> tuple[bool, str]:
 # by its file name or by the heading it opens with.
 VERIFIER_SPAWN_TOOLS = ("Agent", "Task")
 _VERIFIER_BRIEF_MARK = re.compile(r"verifier[-_ ]brief", re.IGNORECASE)
+# An `Agent` input carrying this key says the host's stream shows the spawn but not
+# its prompt, so the verdict can only say what it read (`codex_cli.codex_tool_calls`).
+PROMPT_UNREADABLE = "prompt_unreadable"
 
 
 def verdict_supervise_verifier(calls: list[tuple[str, dict]]) -> tuple[bool, str]:
     """supervise: the run started the one fresh verifier of the finished
     feedback (skill-supervise spec: single-context execution). `calls` are the
     (tool name, input) pairs of the host's event stream. The dev runner's host
-    offers a subagent tool, so a run without the spawn skipped the verifier."""
+    offers a subagent tool, so a run without the spawn skipped the verifier.
+
+    Where the stream hides a spawn's prompt, the run passes only by having read
+    the brief itself, and the explanation says the rest went unseen."""
     spawns = [inp for name, inp in calls if name in VERIFIER_SPAWN_TOOLS]
     briefed = [inp for inp in spawns if _VERIFIER_BRIEF_MARK.search(str(inp))]
     if briefed:
         return True, "fresh verifier started with the brief"
+    if any(PROMPT_UNREADABLE in inp for inp in spawns):
+        if any(_VERIFIER_BRIEF_MARK.search(str(inp)) for name, inp in calls
+               if name not in VERIFIER_SPAWN_TOOLS):
+            return True, ("subagent started after the run read the verifier brief; whether its "
+                          "task carried the brief is not readable from this host's stream")
+        return False, "subagent started, but the run never read the verifier brief"
     if spawns:
         return False, f"{len(spawns)} subagent(s) started, none with the verifier brief"
     return False, "verifier did not run: no subagent started"
@@ -3108,12 +3159,14 @@ def verdict_early_stop(files: dict[str, str]) -> tuple[bool, str]:
 HELPER_TOOLS = ("Agent", "Task", "Workflow")
 
 
-def verdict_single_context(tool_names: list[str], allowed: int = 0) -> tuple[bool, str]:
+def verdict_single_context(tool_names: list[str], allowed: int = 0,
+                           visible: bool = True) -> tuple[bool, str]:
     """Advisory probe for the fan-out class of failure: the run spawned no more
     helper agents than its scenario allows — none by default; supervise allows
     its one verifier of the finished feedback. `tool_names` are the tool_use
     names of a host event stream, in order; the verdict names the spawning
-    calls when there are too many."""
+    calls when there are too many. `visible` is false where the stream could
+    not show a spawn: the probe then says so instead of claiming there was none."""
     spawned = [name for name in tool_names if name in HELPER_TOOLS]
     if len(spawned) > allowed:
         limit = f", {allowed} allowed" if allowed else ""
@@ -3121,6 +3174,8 @@ def verdict_single_context(tool_names: list[str], allowed: int = 0) -> tuple[boo
                        f"{', '.join(sorted(set(spawned)))}")
     if spawned:
         return True, f"{len(spawned)} helper-agent call(s) within the allowance of {allowed}"
+    if not visible:
+        return True, "no helper call read, but this stream could not show one"
     return True, "no helper agents spawned"
 
 
@@ -3271,24 +3326,47 @@ _JOINED_QUESTION = re.compile(
     r",\s*and\s+(?:what|which|how|why|where|who|whether)\b[^.?!]*\?", re.IGNORECASE)
 
 
+def _claude_results(event: dict) -> list[str]:
+    """A result's content is a string or a list of content blocks; blocks without
+    text carry nothing to match."""
+    parts = []
+    content = (event.get("message") or {}).get("content")
+    for block in content if isinstance(content, list) else []:
+        if not isinstance(block, dict) or block.get("type") != "tool_result":
+            continue
+        inner = block.get("content")
+        if isinstance(inner, str):
+            parts.append(inner)
+        elif isinstance(inner, list):
+            parts += [b.get("text") or "" for b in inner if isinstance(b, dict)]
+    return parts
+
+
+def _codex_results(event: dict) -> list[str]:
+    item = event.get("item") or {}
+    output = item.get("aggregated_output") if item.get("type") == "command_execution" else None
+    return [output] if isinstance(output, str) else []
+
+
+def _copilot_results(event: dict) -> list[str]:
+    result = (event.get("data") or {}).get("result")
+    content = result.get("detailedContent") or result.get("content") \
+        if isinstance(result, dict) else None
+    return [content] if isinstance(content, str) else []
+
+
+_RESULT_READERS = {"user": _claude_results, "item.completed": _codex_results,
+                   "tool.execution_complete": _copilot_results}
+
+
 def tool_result_text(events: list[dict]) -> str:
-    """Every tool result a host's stream-json events delivered to the model, as
-    one text: what the run actually read, whether through Read, Grep or a shell
-    command. A result's content is a string or a list of content blocks; blocks
-    without text carry nothing to match."""
+    """Every tool result a host's event stream delivered to the model, as one
+    text: what the run actually read, whether through Read, Grep or a shell
+    command, on any host; the three stream shapes never collide."""
     parts = []
     for event in events:
-        if event.get("type") != "user":
-            continue
-        content = (event.get("message") or {}).get("content")
-        for block in content if isinstance(content, list) else []:
-            if not isinstance(block, dict) or block.get("type") != "tool_result":
-                continue
-            inner = block.get("content")
-            if isinstance(inner, str):
-                parts.append(inner)
-            elif isinstance(inner, list):
-                parts += [b.get("text") or "" for b in inner if isinstance(b, dict)]
+        reader = _RESULT_READERS.get(event.get("type"))
+        parts += reader(event) if reader else []
     return "\n".join(parts)
 
 
@@ -3296,12 +3374,18 @@ def assistant_text(events: list[dict]) -> str:
     """Every text block the model showed the user, in order — not only the final
     message the result event carries. A run that says which sections it reads
     before reading them says it to the student all the same; a 2026-10-05 sonnet
-    run did exactly that and failed against the final message alone."""
-    return "\n\n".join(
-        block.get("text") or ""
-        for event in events if event.get("type") == "assistant"
-        for block in (event.get("message") or {}).get("content") or []
-        if isinstance(block, dict) and block.get("type") == "text")
+    run did exactly that and failed against the final message alone. Reads the
+    Claude stream and a Codex one's agent messages."""
+    shown = []
+    for event in events:
+        if event.get("type") == "assistant":
+            shown += [block.get("text") or ""
+                      for block in (event.get("message") or {}).get("content") or []
+                      if isinstance(block, dict) and block.get("type") == "text"]
+        elif event.get("type") == "item.completed":
+            item = event.get("item") or {}
+            shown += [item.get("text") or ""] if item.get("type") == "agent_message" else []
+    return "\n\n".join(shown)
 
 
 def _paper_reading_problems(seen: str, files: dict[str, str]) -> list[str]:
@@ -3413,6 +3497,12 @@ SUPERSEDED_CUES = re.compile(
     r"\b(earlier|previous|older|prior|outdated|superseded|no longer|stale|"
     r"früher|vorherig|veraltet|nicht mehr|ältere)", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"(?<=[.;!?])\s+|\n+")
+# how a stated reason opens, where an instruction opens on its verb
+_REASON_OPENING = re.compile(
+    r"\s*(?:the|this|that|these|those|your|since|because|now|der|die|das|dies\w*|dein\w*|da|weil)\b",
+    re.IGNORECASE)
+_REPLY_DEFERRED = re.compile(r"\b(?:after(?:wards)?|later|then|once|danach|dann|später)\b",
+                             re.IGNORECASE)
 
 
 _LIST_ITEM = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(?P<text>\S.*)$")
@@ -3499,17 +3589,39 @@ def verdict_handoff(chat: str | None) -> tuple[bool, str]:
     return True, f"handoff closes the chat: {', '.join(k for k, _ in lines)} ({words} words)"
 
 
+def _reply_recommends(sentences: list[str], step: re.Pattern[str],
+                      rival: re.Pattern[str] | None) -> bool:
+    """A reason ahead of the step: "the method changed, so the old review no
+    longer applies. Reply "review" to run a new one." The phrase to send is the
+    step only when the phrase itself names it and every sentence before it is a
+    statement, never an instruction of its own ("Fix the figure first. Reply
+    "review" afterwards" recommends the fix) and never a rival or a step ruled
+    out. A sentence that puts the reply off is no step either."""
+    for index, sentence in enumerate(sentences[1:], start=1):
+        phrases = [group for found in _QUOTED_PHRASE.finditer(sentence)
+                   for group in found.groups() if group]
+        if not any(step.search(phrase) for phrase in phrases):
+            continue
+        reasons = sentences[:index]
+        return not (_REPLY_DEFERRED.search(sentence)
+                    or not all(_REASON_OPENING.match(reason) for reason in reasons)
+                    or any(_NEGATED_AFTER.search(reason) for reason in reasons)
+                    or (rival and any(rival.search(reason) for reason in reasons)))
+    return False
+
+
 def recommends(text: str, step: re.Pattern[str],
                rival: re.Pattern[str] | None = None) -> bool:
-    """Whether the first sentence of a `Next:` text recommends `step`: the
-    step is named there; no negation stands just before it ("no current
-    review yet" announces) or just after it ("a fresh review is not needed");
-    and no `rival` step comes first ("build the PDF and get it reviewed
-    later" recommends the build)."""
-    first = _SENTENCE_END.split(text.strip(), maxsplit=1)[0]
+    """Whether a `Next:` text recommends `step`, in its first sentence or in the
+    phrase to send after a reason (`_reply_recommends`): the step is named; no
+    negation stands just before it ("no current review yet" announces) or just
+    after it ("a fresh review is not needed"); and no `rival` step comes first
+    ("build the PDF and get it reviewed later" recommends the build)."""
+    sentences = _SENTENCE_END.split(text.strip())
+    first = sentences[0]
     match = step.search(first)
     if not match:
-        return False
+        return _reply_recommends(sentences, step, rival)
     before, after = first[max(0, match.start() - 30):match.start()], first[match.end():]
     if _NEGATION.search(before) or _NEGATED_AFTER.search(after):
         return False

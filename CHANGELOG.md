@@ -29,6 +29,7 @@ _On `develop`, not yet released._
 
 ### For contributors
 
+- Verdicts read real runs on every host: a Codex code-mode spawn, Codex and Copilot tool results and handoff conversations, reworded check findings, a reason ahead of a handoff's phrase to send, and an off-topic reason given by author name; `host-status` reports the login's refresh expiry and a held Codex lock. ([fix-verdict-false-fails](openspec/changes/archive/2026-11-08-fix-verdict-false-fails/))
 - Fixture bibliographies follow a checked convention: Crossref's test prefix `10.88888`, invented venues from a closed word list, named exceptions for real records under their real metadata. `tests/unit/test_fixture_bibliography.py` enforces it, and the handoff rubric no longer excuses placeholders. ([fixture-bibliography-convention](openspec/changes/archive/2026-11-08-fixture-bibliography-convention/))
 
 ## [0.9.0] - 2026-10-15

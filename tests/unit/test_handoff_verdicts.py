@@ -221,6 +221,38 @@ def test_superseded_fails_when_the_review_is_mentioned_but_not_recommended(new_n
     assert "expected step" in why
 
 
+@pytest.mark.parametrize("new_next", [
+    # recorded: sonnet, handoff_after_revision, 2026-11-08, read as "not recommended"
+    'the method behind RQ3 changed, so the old review no longer applies. '
+    'Reply "review" to run a new one.',
+    'the RQ3 method changed from partner ratings to a single-rater audit, and the review '
+    'should check that this still holds up. Reply "re-review" and I\'ll run it.',
+])
+def test_a_reason_before_the_phrase_to_send_still_recommends_the_review(new_next):
+    ok, why = verdict_handoff_after_revision([P], [], swap_next(AFTER, new_next), CLEAN, P, R, W,
+                                             [])
+    assert ok, why
+
+
+@pytest.mark.parametrize("new_next", [
+    # an instruction of its own comes first
+    'Fix the figure first. Reply "review" afterwards.',
+    'Add the timeline. Then review it again.',
+    # a statement, but the phrase is put off
+    'The figure needs fixing first. Reply "review" afterwards.',
+    # a rival step among the reasons, or a phrase that names something else
+    'the review is older, so build the PDF. Reply "review" if you prefer.',
+    'the old review no longer applies. Reply "yes" to build the PDF.',
+    # the review ruled out in the reason
+    'the review adds nothing here. Reply "review" if you disagree.',
+])
+def test_a_later_sentence_recommends_nothing_unless_a_reason_leads_to_its_phrase(new_next):
+    ok, why = verdict_handoff_after_revision([P], [], swap_next(AFTER, new_next), CLEAN, P, R, W,
+                                             [])
+    assert not ok
+    assert "expected step" in why
+
+
 def test_superseded_cue_must_concern_the_review():
     prior_work_only = ("Check: clean. The prior work section is thorough.\n\n"
                        "Where it stands: complete draft.\n"

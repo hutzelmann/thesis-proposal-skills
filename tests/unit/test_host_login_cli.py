@@ -36,7 +36,7 @@ from host_login import (
 
 PRIVATE = {"email": "erika.musterfrau@example.org", "orgName": "Example Org", "orgId": "org-0000"}
 STATUS_KEYS = ["home", "marker", "logged_in", "auth_method", "api_provider",
-               "config_dir_matches", "clean", "access_expires", "runs_use"]
+               "config_dir_matches", "clean", "access_expires", "refresh_expires", "runs_use"]
 L3_NOTE = "whether this logs out your other Claude sessions is unverified (L3)"
 # what an operator's shell may carry; none of it may reach a login or logout
 STEERING = {
@@ -936,6 +936,73 @@ def test_codex_status_quota_reads_under_the_run_lock(answer, code, codex_state, 
         assert "free" in err
     else:
         assert "plus" in pairs["quota"]
+
+
+def refresh_token_in(state: Path, days: float) -> None:
+    """Placeholder credentials whose refresh token lapses `days` from now."""
+    credentials = state / CREDENTIALS
+    data = json.loads(credentials.read_text(encoding="utf-8"))
+    data["claudeAiOauth"]["refreshTokenExpiresAt"] = int((time.time() + days * 86400) * 1000)
+    credentials.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.usefixtures("client")
+@pytest.mark.parametrize(("days", "fragment", "warned"), [
+    (20.5, "in 20d", False), (3.5, "in 3d", True)])
+def test_status_reports_the_refresh_token_and_warns_while_it_can_be_renewed(
+        days, fragment, warned, state, capsys):
+    """testing-harness spec: Refresh token lapse shown. The login's status read
+    `logged_in: yes` to the day it stopped (2026-11-02)."""
+    host_login.seed(CLAUDE, state)
+    logged_in(state)
+    refresh_token_in(state, days)
+    assert main(["status"]) == 0
+    line = status_lines(capsys.readouterr().out)["refresh_expires"]
+    assert line.startswith(fragment)
+    assert ("host-login claude" in line) is warned
+
+
+@pytest.mark.usefixtures("client")
+def test_status_refuses_a_lapsed_refresh_token_and_never_prints_it(state, capsys):
+    host_login.seed(CLAUDE, state)
+    logged_in(state)
+    refresh_token_in(state, -6.5)
+    assert main(["status"]) == 3
+    out, err = capsys.readouterr()
+    assert status_lines(out)["refresh_expires"] == "expired 6d ago"
+    assert "refresh token lapsed" in err
+    assert "host-login claude" in err
+    assert "placeholder" not in out + err
+
+
+@pytest.mark.usefixtures("client")
+def test_status_without_the_refresh_date_stays_ready(state, capsys):
+    host_login.seed(CLAUDE, state)
+    logged_in(state)
+    assert main(["status"]) == 0
+    assert status_lines(capsys.readouterr().out)["refresh_expires"] == "unknown"
+
+
+@POSIX_LOCKS
+@pytest.mark.usefixtures("codex_client")
+def test_codex_status_quota_reports_a_held_lock_instead_of_a_traceback(codex_state, monkeypatch,
+                                                                       capsys):
+    """`status codex --quota` during a run: exit 3, the holder named. Run as a
+    script, `host_login` is `__main__`, so `main`'s own handler never saw this."""
+    import codex_cli
+
+    host_login.seed(host_login.CODEX, codex_state)
+    codex_logged_in(codex_state)
+    monkeypatch.setattr(host_login, "LOCK_WAIT_S", 0.1)
+    monkeypatch.setattr(codex_cli, "read_quota", lambda *_: pytest.fail("the quota read started"))
+    with host_login.run_lock(codex_state):
+        lines, problem = codex_cli.status(codex_state, {}, live_quota=True)
+        assert lines["quota"].startswith("not read: another Codex run holds the harness home")
+        assert problem is not None
+        assert main(["status", "codex", "--quota"]) == 3
+    out, err = capsys.readouterr()
+    assert codex_status_lines(out, [*CODEX_STATUS_KEYS, "quota"])["quota"].startswith("not read")
+    assert "another Codex run holds" in err
 
 
 def test_the_codex_only_options_are_refused_for_claude(state, monkeypatch, capsys):
