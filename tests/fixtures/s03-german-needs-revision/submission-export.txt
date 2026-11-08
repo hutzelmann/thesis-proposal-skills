@@ -1,0 +1,54 @@
+Testfallpriorisierung in der Continuous-Integration-Pipeline eines mittelständischen Softwarehauses
+Exposé für eine Bachelorarbeit
+
+Erika Musterfrau, Matrikelnummer 00000000
+B.Sc. Wirtschaftsinformatik, 6. Semester
+Betreuer: Prof. Dr. Max Mustermann
+Unternehmen: Beispiel Software GmbH, Musterstraße 1, 12345 Musterstadt
+Kontakt: erika.musterfrau@example.org
+
+1 Einleitung
+
+Die Beispiel Software GmbH entwickelt eine Webanwendung für die Auftragsverwaltung im Handwerk. Bei jedem Commit läuft in der Continuous-Integration-Pipeline eine Regressionstestsuite mit rund 2.400 automatisierten Testfällen, die im Mittel 38 Minuten dauert. Entwicklerinnen und Entwickler warten deshalb lange auf die Rückmeldung, ob ihre Änderung etwas beschädigt hat. Die Reihenfolge der Testfälle ist bisher zufällig.
+
+Testfallpriorisierung ordnet Testfälle so an, dass fehlschlagende Tests möglichst früh laufen. Sie ist in der Literatur gut untersucht. Brandl und Okoye geben einen Überblick über die Verfahren [1], Haverkamp et al. bewerten sie mit dem Maß APFD [2]. Für Continuous Integration schlagen Tessmer et al. Verfahren auf Basis der Fehlerhistorie vor [3], und Nakashima et al. setzen Reinforcement Learning ein [4].
+
+Das Thema ist sehr aktuell und für das Unternehmen wichtig.
+
+2 Forschungsfragen
+
+FF1: Wie kann die Testfallpriorisierung in der CI-Pipeline der Beispiel Software GmbH verbessert werden?
+
+FF2: Welche Vorteile bietet eine historienbasierte Priorisierung für die Entwicklerinnen und Entwickler?
+
+3 Beitrag
+
+Die Arbeit liefert einen Prototyp für die Priorisierung, der in die bestehende Pipeline eingebunden wird, und gibt dem Unternehmen eine Empfehlung für den weiteren Einsatz.
+
+4 Methodik
+
+Die Arbeit folgt einem Design-Science-Vorgehen. Zunächst werden die Build-Protokolle der letzten Monate aus dem CI-Server exportiert; der Zugang ist mit der Teamleitung abgesprochen und liegt bereits vor. Für jeden Testfall werden die Fehlerhistorie und die Laufzeit bestimmt. Darauf aufbauend wird ein Priorisierungsverfahren nach dem Vorbild von Tessmer et al. [3] umgesetzt.
+
+Die Evaluation spielt die exportierten Builds in zeitlicher Reihenfolge erneut ab. Die Priorisierung wird mit der bisherigen zufälligen Reihenfolge anhand des Maßes APFD [2] und der Zeit bis zum ersten fehlschlagenden Test verglichen.
+
+Noch offen sind die genaue Länge des Betrachtungszeitraums, also wie viele Monate an Protokollen einfließen, und die Gewichtung von aktuellen gegenüber älteren Fehlern. Beides soll zu Beginn der Arbeit an einer Stichprobe der Builds festgelegt werden.
+
+5 Abgrenzung
+
+Die Arbeit betrachtet nur die Regressionstestsuite der Auftragsverwaltung. Testfallauswahl, also das Weglassen von Testfällen, ist nicht Teil der Arbeit.
+
+6 Zeitplan
+
+Die Bearbeitungszeit beträgt 16 Wochen.
+
+Export und Aufbereitung der Protokolle    Woche 1-3
+Umsetzung des Verfahrens                  Woche 4-8
+Evaluation                                Woche 9-12
+Schreiben                                 Woche 13-16
+
+Literatur
+
+[1] Brandl, T., Okoye, C. Test case prioritization: a survey of techniques and evaluation measures. Musterstadt Journal of Software Verification 14(2), 2019, S. 41-88.
+[2] Haverkamp, L., Dietz, M., Sommer, A. Comparing prioritization techniques with the APFD measure. Nordmark Transactions on Test Engineering 9(4), 2017, S. 201-223.
+[3] Tessmer, J., Lindholm, S., Varga, P. History-based test prioritization for continuous integration. Proceedings of the Workshop on Lean Regression Practice, 2020, S. 15-26.
+[4] Nakashima, R., Fehr, K. Reinforcement learning for test ordering in build pipelines. Proceedings of the Conference on Applied Pipeline Engineering, 2022, S. 88-99.

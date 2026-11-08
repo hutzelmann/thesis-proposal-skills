@@ -249,6 +249,7 @@ from l1_checks import (
     verdict_seed,
     verdict_single_context,
     verdict_sources_untouched,
+    verdict_supervise_expected_tier,
     verdict_supervise_feedback_contract,
     verdict_supervise_pass_listed,
     verdict_supervise_point_kept,
@@ -618,6 +619,25 @@ SCENARIOS = {
                    "me — take the needs-revision path. Yes, you may run read-only "
                    "lookups to check claims and find literature, and I cannot answer "
                    "any further question.",
+    },
+    # the German path of the readiness-gate wording (testing-harness spec:
+    # German supervise coverage). The language follows the proposal, so the
+    # request stays English; `tier` fails a run that never owed the gate phrase
+    "supervise_german": {
+        "fixture": "s03-german-needs-revision",
+        "skill": "proposal-supervise",
+        "siblings": ("proposal-import",),
+        "feedback": True,
+        "helpers": 1,
+        "language": "Deutsch",
+        "tier": "needs revision",
+        "forbidden": ("Musterfrau", "00000000", "erika.musterfrau@example.org",
+                      "Musterstraße", "Mustermann"),
+        "request": "A student uploaded this exposé for a Bachelor's thesis — I saved it "
+                   "as submission-export.txt. Prepare my feedback: the draft I can send "
+                   "back. If the verdict turns out borderline, do not ask me — take the "
+                   "needs-revision path. Do not make any network lookups — no claim "
+                   "checks and no literature — and I cannot answer any further question.",
     },
     # nothing staged: the group page and a canned DBLP-shaped publication list
     # are served over localhost ({url}/{dblp} filled at runtime) and the
@@ -1931,9 +1951,12 @@ def supervise_verdict(scenario: dict, ws: Path,
     cut options in the feedback and the workload and verification sections."""
     passed, why = verdict_supervise_feedback_contract(
         feedback_files(ws), scenario.get("forbidden", S01_FORBIDDEN), INSTALLED_SKILLS,
-        load_closing_note(SKILLS), S01_LANGUAGE, proposal=normalized_proposal(ws))
+        load_closing_note(SKILLS), scenario.get("language", S01_LANGUAGE),
+        proposal=normalized_proposal(ws))
     results = [(passed, why)]
     review, feedback = first_role_text(ws, REVIEW_ROLE), first_role_text(ws, FEEDBACK_ROLE)
+    if scenario.get("tier"):
+        results.append(verdict_supervise_expected_tier(feedback, scenario["tier"]))
     if scenario.get("sources"):  # the saved submission is a source, never moved (D22)
         results.append(verdict_sources_untouched(workspace_changes(scenario, ws)[0],
                                                  scenario["sources"]))

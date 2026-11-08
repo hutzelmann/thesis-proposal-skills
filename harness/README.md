@@ -201,6 +201,8 @@ A runner failure outranks a FAIL, which outranks untested. `--summary-log PATH` 
 
 `supervise_literature` is the dev-runner-only twin of `supervise_feedback`: `proposal-lit-search` staged as a sibling and the literature approval granted in the request, so the run exercises the up-front question's implicit grant, the live search, and the weaving on the s01 fixture (whose bibliography is two blog posts). The verdict is the same aggregate; read the woven papers by hand — live scholarly APIs make the run vary. Run it with `--model sonnet`.
 
+`supervise_german` runs the same skill over the s03 fixture, a synthetic German Bachelor's export built to come out needs revision, with no lookups, so the German path of the readiness-gate wording has a real run. Dev runner only. It declares `language` (the closing note it expects) and `tier` (`verdict_supervise_expected_tier()`, which fails a run on another tier, since only a needs-revision opening owes the gate phrase). Read the gate verdict's reason, not only its outcome: a skill from before `readiness-gate-wording` always lacks the phrase, so only a framing hit such as "Betreuungsentscheidung" shows the leak.
+
 `supervise_scope` runs the same skill over the s02 fixture, a synthetic over-scoped Bachelor's export, with the lookups granted in the request. On top of the aggregate, its verdict asserts two things:
 - the feedback offers at least two lettered cut options and leaves the choice with the student;
 - the review carries a `## Workload` table ending in a scope verdict line, and a `## Verification` section.

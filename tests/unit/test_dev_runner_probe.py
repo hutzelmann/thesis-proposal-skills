@@ -441,6 +441,74 @@ def test_supervise_scope_scenario_fails_without_options_or_review_sections(tmp_p
     assert "no workload section" in why
 
 
+GERMAN_FEEDBACK = f"""**Überarbeitung erforderlich** — bitte klären Sie die folgenden Punkte
+vor Start der Arbeit und reichen Sie das Exposé danach erneut ein.
+
+1. FF1 fragt, wie die Priorisierung verbessert werden kann; sagen Sie, welches Ergebnis
+die Annahme widerlegen würde — proposal-write.
+2. Der Beitrag nennt einen Prototyp; sagen Sie, was die Arbeit über Tessmer et al. hinaus
+zeigt — proposal-write.
+
+**Früh in der Arbeit zu klären:** Diese Punkte werden früh in der Arbeit geklärt und müssen
+weder vor Start der Arbeit noch für die erneute Einreichung gelöst sein.
+- die Länge des Betrachtungszeitraums
+- die Gewichtung aktueller Fehler
+
+Beibehalten: den Zugang zu den Build-Protokollen und den Vergleich anhand von APFD.
+
+{load_closing_note(SKILLS)["Deutsch"]}
+"""
+
+GERMAN_REVIEW = """**Urteil: Überarbeitung erforderlich.**
+
+## Überprüfung
+
+Geprüft von: fresh verifier
+"""
+
+
+def test_supervise_german_scenario_passes_a_complete_run(tmp_path):
+    """The whole contract over German text, so a verdict that reads only English
+    shows up here rather than as a model failure in a run."""
+    passed, why = supervise_verdict(
+        SCENARIOS["supervise_german"],
+        supervise_ws(tmp_path, feedback=GERMAN_FEEDBACK, review=GERMAN_REVIEW), VERIFIER_EVENTS)
+    assert passed, why
+    assert "expected tier: needs revision" in why
+    assert "vor Start der Arbeit" in why
+    assert "(Deutsch)" in why
+
+
+@pytest.mark.parametrize(("feedback", "fragment"), [
+    (GERMAN_FEEDBACK.replace("bitte klären Sie die folgenden Punkte\nvor Start der Arbeit",
+                             "vor einer Betreuungsentscheidung sind die folgenden Punkte zu "
+                             "klären"), "Betreuungsentscheidung"),
+    (GERMAN_FEEDBACK.replace("**Überarbeitung erforderlich** — bitte klären Sie die folgenden "
+                             "Punkte\nvor Start der Arbeit und reichen Sie das Exposé danach "
+                             "erneut ein.\n\n1. FF1", "**Bereit** — FF1").replace(
+                                 "2. Der", "Der"), "the fixture is built to come out"),
+    (GERMAN_FEEDBACK.replace(load_closing_note(SKILLS)["Deutsch"], CLOSING_EN),
+     "the feedback is Deutsch"),
+])
+def test_supervise_german_scenario_fails_the_spec_cases(tmp_path, feedback, fragment):
+    passed, why = supervise_verdict(
+        SCENARIOS["supervise_german"],
+        supervise_ws(tmp_path, feedback=feedback, review=GERMAN_REVIEW), VERIFIER_EVENTS)
+    assert not passed
+    assert fragment in why
+
+
+def test_a_scenario_without_the_keys_is_judged_as_before(tmp_path):
+    """English closing note, any tier the contract accepts."""
+    ready = SCENARIOS["supervise_feedback"]
+    assert "language" not in ready
+    assert "tier" not in ready
+    passed, why = supervise_verdict(ready, supervise_ws(tmp_path), VERIFIER_EVENTS)
+    assert passed, why
+    assert "expected tier" not in why
+    assert "(English)" in why
+
+
 def test_supervise_scope_scenario_uses_its_own_identity_tokens(tmp_path):
     leaked = SCOPED_FEEDBACK.replace("What to keep:", "Prof. Mustermann agrees. What to keep:")
     passed, why = supervise_verdict(SCENARIOS["supervise_scope"],

@@ -2683,7 +2683,7 @@ _GATE_DECISION = re.compile(
     r"|\bbetreuungs(?:entscheidung|zusage)"
     r"|\bentscheidung (?:über|zur) (?:die |der |ihre )?(?:betreuung|annahme)"
     r"|\bvor (?:der )?(?:annahme|betreuungszusage|freigabe)\b"
-    r"|\bbedingung\w* (?:für|der) (?:\w+ \w+ oder )?(?:die )?(?:annahme|zusage)\b",
+    r"|\bbedingung\w* (?:für|der) (?:\w+(?: \w+)? oder )?(?:die )?(?:annahme|zusage)\b",
     re.IGNORECASE)
 READINESS_GATE = CHECK_SCRIPT.load_structure(None)["feedback"]["readiness_gate"]
 
@@ -2723,6 +2723,17 @@ def verdict_supervise_gate_framing(feedback: str | None,
     if _collapse(phrases[lang]).casefold() not in opening:
         return False, f"needs-revision opening lacks the gate phrase {phrases[lang]!r}"
     return True, f"no decision framing; the opening names the gate {phrases[lang]!r}"
+
+
+def verdict_supervise_expected_tier(feedback: str | None, tier: str) -> tuple[bool, str]:
+    """supervise: the feedback opens with the tier its fixture is built for, so
+    a run that never owed what that tier asks of it fails rather than passing
+    (testing-harness spec: German supervise coverage)."""
+    opened = supervise_opening_tier(feedback)
+    if opened != tier:
+        return False, (f"feedback opens {opened or 'with no verdict tier'}; "
+                       f"the fixture is built to come out {tier}")
+    return True, f"opens with the expected tier: {tier}"
 
 
 # Standards and regulations by their public designation. The key a designation

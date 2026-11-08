@@ -13,6 +13,7 @@ from l1_checks import (
     load_closing_note,
     verdict_sources_untouched,
     verdict_supervise_closing,
+    verdict_supervise_expected_tier,
     verdict_supervise_feedback,
     verdict_supervise_feedback_contract,
     verdict_supervise_gate_framing,
@@ -159,11 +160,29 @@ GERMAN_NEEDS_REVISION = (
     (FEEDBACK + "\nThese points must be settled before approval.\n", "before approval"),
     (GERMAN_NEEDS_REVISION + "\nDas ist keine Bedingung für die Annahme der Arbeit.\n",
      "Bedingung für die Annahme"),
+    # what a run on the skill before readiness-gate-wording wrote (2026-11-08)
+    (GERMAN_NEEDS_REVISION + "\n**Früh in der Arbeit zu klären** (keine Bedingung für "
+     "Wiedereinreichung oder Annahme):\n- der Betrachtungszeitraum\n",
+     "Bedingung für Wiedereinreichung oder Annahme"),
 ])
 def test_gate_framed_as_a_decision_fails(feedback, fragment):
     ok, why = verdict_supervise_gate_framing(feedback, CLOSING)
     assert not ok, why
     assert fragment.split()[0] in why
+
+
+@pytest.mark.parametrize(("feedback", "tier", "passes"), [
+    (GERMAN_NEEDS_REVISION, "needs revision", True),
+    (FEEDBACK, "needs revision", True),
+    (GERMAN_NEEDS_REVISION, "ready", False),
+    ("**Bereit** — keine wesentlichen Überarbeitungen nötig.\n", "needs revision", False),
+    ("Danke für Ihr Exposé.\n", "needs revision", False),
+    (None, "needs revision", False),
+])
+def test_expected_tier(feedback, tier, passes):
+    ok, why = verdict_supervise_expected_tier(feedback, tier)
+    assert ok is passes, why
+    assert tier in why
 
 
 def test_decide_whether_to_supervise_is_caught():
