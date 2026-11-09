@@ -11,6 +11,7 @@ from l1_checks import (
     CLOSING_NOTE_LANGUAGES,
     feedback_body_words,
     load_closing_note,
+    supervise_opening_tier,
     verdict_sources_untouched,
     verdict_supervise_closing,
     verdict_supervise_expected_tier,
@@ -1034,3 +1035,26 @@ def test_a_submission_changed_moved_or_deleted_fails():
     assert "`submission.md`" in why
     assert "`x.txt`" in why
     assert "kept.md" not in why
+
+
+def test_a_claim_ledger_ahead_of_the_verification_section_does_not_hide_it():
+    """Recorded on Codex, 2026-11-09: "## Verification ledger" comes first, and the
+    declaration stands in the later "## Verification"."""
+    review = ("## Verification ledger\n\nP1 checked against the proposal.\n\n"
+              "## Verification\n\nVerified by: fresh verifier\nVerified on: 2026-11-09\n")
+    passed, why = verdict_supervise_verification_declared(review)
+    assert passed, why
+    # the negative: a ledger with nothing naming who verified
+    passed, why = verdict_supervise_verification_declared(
+        "## Verification ledger\n\nP1 checked against the proposal.\n")
+    assert not passed
+    assert "does not say who verified" in why
+
+
+def test_the_idea_stage_in_the_skills_own_words_is_a_tier():
+    """Recorded: sonnet, 2026-11-09, "no verdict tier", though the opening used the
+    phrase the skill defines the tier with."""
+    opening = ("Thank you for the idea. The short answer: this is an idea that has not yet "
+               "reached the proposal stage, and the next step is ideation.\n")
+    assert supervise_opening_tier(opening) == "idea stage"
+    assert supervise_opening_tier("Thank you for the idea and for asking.\n") is None

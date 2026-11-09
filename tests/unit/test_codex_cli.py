@@ -913,17 +913,20 @@ def test_a_code_mode_spawn_reads_as_one_agent_with_the_prompt_unreadable():
     assert "Agent" in why
 
 
-def test_a_code_mode_verifier_says_the_brief_went_unread_and_never_passes_silently():
+def test_a_code_mode_verifier_says_the_brief_is_unconfirmed_and_never_passes_silently():
     calls = routing.tool_calls(stream("code-mode-spawn"))
     passed, why = verdict_supervise_verifier(calls)
     assert passed
     assert "not readable" in why
-    # the negative: a spawn from a run that never opened the brief still fails
+    assert "unconfirmed" in why
+    assert "read the brief: yes" in why
+    # recorded on gpt-6.1-terra: the skill hands the brief over by path, so a parent
+    # that never opens it read as no verifier though its review reports the findings
     blind = [(name, inp) for name, inp in calls if "verifier-brief" not in str(inp)]
     passed, why = verdict_supervise_verifier(blind)
-    assert not passed
-    assert "never read the verifier brief" in why
-    # and a stream with no spawn at all, whatever it read
+    assert passed
+    assert "read the brief: no" in why
+    # the negative: a stream with no spawn at all, whatever it read
     passed, why = verdict_supervise_verifier([c for c in calls if c[0] != "Agent"])
     assert not passed
     assert "no subagent started" in why
@@ -945,6 +948,27 @@ def test_a_recorded_spawn_prompt_decides_the_verdict_when_the_record_keeps_it():
     passed, why = verdict_supervise_verifier(codex_cli.codex_tool_calls(records))
     assert not passed
     assert "none with the verifier brief" in why
+
+
+def test_an_encrypted_spawn_message_reads_as_unreadable_and_names_the_fork():
+    """Recorded, gpt-6.1-sol, 2026-11-08: the record carries `message` encrypted, so
+    reading the field as text false-failed a run that had read and passed the brief."""
+    arguments = json.dumps({"task_name": "verify_feedback", "fork_turns": "all",
+                            "message": "gAAAAABq8LuiAwbHOIrq1z8K5gzxY3dl8j8ngaqRnvp0"})
+    records = codex_cli.reduce_rollout([json.dumps({"type": "response_item", "payload": {
+        "type": "function_call", "namespace": "collaboration", "name": "spawn_agent",
+        "arguments": arguments}})])
+    assert records == [{"type": "codex.tool", "name": codex_cli.SPAWN_TOOL,
+                        "task_name": "verify_feedback", "fork_turns": "all"}]
+    passed, why = verdict_supervise_verifier(codex_cli.codex_tool_calls(records))
+    assert passed
+    assert "not readable" in why
+    assert "task_name=verify_feedback, fork_turns=all" in why
+
+
+@pytest.mark.parametrize("arguments", ["not json", "[1]", None, json.dumps({"message": 3})])
+def test_spawn_arguments_of_another_shape_read_as_unreadable(arguments):
+    assert codex_cli._spawn_fields(arguments) == {}
 
 
 def test_an_item_and_a_record_of_one_spawn_count_once():

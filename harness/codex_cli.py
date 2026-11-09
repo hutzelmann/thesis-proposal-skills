@@ -706,8 +706,26 @@ _ALIASED = re.compile(r"(r\d+)/(.+)")
 CLOUD_SKILLS = "skills."
 # Code mode's subagent spawn, as the session record names it: the exec stream
 # shows no `collab_tool_call` for it (0.160, 10 of 10 supervise runs 2026-11-08).
-# The only argument the reduction keeps, since the verifier verdict reads it.
 SPAWN_TOOL = "collaboration.spawn_agent"
+# The served models send the spawn's `message` encrypted (recorded 2026-11-08), so
+# its text is unreadable there even though the record carries the field.
+ENCRYPTED_MESSAGE = "gAAAA"
+SPAWN_FIELDS = ("task_name", "fork_turns")
+
+
+def _spawn_fields(arguments: object) -> dict:
+    """The spawn arguments the verifier verdict reads, and no others: a readable
+    message as the prompt, the helper's name, and whether it inherits the conversation."""
+    try:
+        parsed = json.loads(arguments) if isinstance(arguments, str) else None
+    except ValueError:
+        parsed = None
+    if not isinstance(parsed, dict):
+        return {}
+    message = parsed.get("message")
+    readable = isinstance(message, str) and message and not message.startswith(ENCRYPTED_MESSAGE)
+    named = {key: parsed[key] for key in SPAWN_FIELDS if isinstance(parsed.get(key), str)}
+    return {**({"prompt": message} if readable else {}), **named}
 
 
 def _session(payload: dict) -> list[dict]:
@@ -746,8 +764,8 @@ def _response_item(payload: dict) -> list[dict]:
         name = str(payload.get("name") or "")
         namespace = payload.get("namespace")
         full = f"{namespace}.{name}" if namespace else name
-        if full == SPAWN_TOOL and payload.get("arguments"):
-            return [{"type": "codex.tool", "name": full, "prompt": str(payload["arguments"])}]
+        if full == SPAWN_TOOL:
+            return [{"type": "codex.tool", "name": full, **_spawn_fields(payload.get("arguments"))}]
         return [{"type": "codex.tool", "name": full}] if "." in full else []
     return []
 
@@ -847,9 +865,10 @@ ITEM_CALLS: dict[str, Callable[[dict], list[tuple[str, dict]]]] = {
 
 def _recorded_spawns(events: list[dict], shown: int) -> list[tuple[str, dict]]:
     """Spawns only the session record shows, past the `shown` the items gave. A
-    record without arguments says so, for the verifier verdict to report."""
+    record without a readable prompt says so, for the verifier verdict to report."""
     records = [r for r in events if r.get("type") == "codex.tool" and r.get("name") == SPAWN_TOOL]
-    return [("Agent", {"prompt": r["prompt"]} if r.get("prompt") else {PROMPT_UNREADABLE: True})
+    return [("Agent", {"prompt": r["prompt"]} if r.get("prompt") else
+             {PROMPT_UNREADABLE: True, **{key: r[key] for key in SPAWN_FIELDS if r.get(key)}})
             for r in records[shown:]]
 
 

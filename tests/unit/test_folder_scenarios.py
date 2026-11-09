@@ -489,3 +489,27 @@ def test_the_supervise_intake_leaves_the_saved_submission_alone(tmp_path):
     assert not passed
     assert f"`{F28}.md`" in why
     assert "changed or moved" in why
+
+
+def test_ideate_scoped_reads_every_message_the_run_showed(tmp_path):
+    """Recorded: gpt-6.1-sol, 3 of 3 read as "fetch left no visible trace", since
+    it reported the group's work as it read it and closed on the seed."""
+    scenario = claude_runner.SCENARIOS["ideate_scoped"]
+    seed = tmp_path / "energy-budgets" / "energy-budgets.md"
+    seed.parent.mkdir()
+    seed.write_text("# Energy Budgets for Edge Scheduling\n\n*Master's Thesis Proposal*\n\n"
+                    "A sketch.\n\n## References\n\n---\nreferences: []\n---\n", encoding="utf-8")
+
+    def message(text: str) -> dict:
+        return {"type": "item.completed", "item": {"type": "agent_message", "text": text}}
+
+    closing = "Created the seed proposal. Next: draft it."
+    read_it = "The supplied pages list energy-aware scheduling among the group's interests."
+    passed, why = claude_runner.verdict("ideate_scoped", scenario, tmp_path, closing,
+                                        events=[message(read_it), message(closing)])
+    assert passed, why
+    # the negative: nothing the run showed carries the page's content
+    passed, why = claude_runner.verdict("ideate_scoped", scenario, tmp_path, closing,
+                                        events=[message(closing)])
+    assert not passed
+    assert "no visible trace" in why

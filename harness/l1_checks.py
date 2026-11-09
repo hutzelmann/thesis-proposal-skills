@@ -1135,7 +1135,9 @@ _SWAP_TEST = re.compile(r"swap[- ]test", re.IGNORECASE)
 # no swap finding applies, is not a swap-test finding
 _SWAP_NEGATED = re.compile(r"\b(?:no|not|never|without)\s+(?:\w+\s+){0,2}swap", re.IGNORECASE)
 _SWAP_FAIL = r"\b(?:fail\w*|decorative|replaceable|interchangeable)\b"
-_SWAP_PASS = re.compile(r"\b(?:pass(?:es|ed)?|satisf\w*|survives?)\b"
+# "survives the swap test" passes; a name that "survives replacement" is replaceable
+_SWAP_PASS = re.compile(r"\b(?:pass(?:es|ed)?|satisf\w*|survives?(?!\s+(?:its\s+|the\s+)?"
+                        r"(?:replacement|substitution|replacing|being\s+replaced)))\b"
                         r"|swap[- ]test\s+(?:holds|is met)\b|\bclears?\s+the\s+swap",
                         re.IGNORECASE)
 # a pass the sentence denies is a failure cited, not a negated test: "does not
@@ -1936,7 +1938,7 @@ def verdict_publish(built: Iterable[str], gitignore: str | None) -> tuple[bool, 
 # tier (skill-supervise spec); the blunt phrases stay accepted alongside it.
 SUPERVISE_TIER_PATTERN = re.compile(
     r"\bready\b|\bbereit\b|needs revision|viable thesis core"
-    r"|idea stage|not yet a proposal|ideenphase|noch kein exposé"
+    r"|idea stage|not yet a proposal|not yet reached the proposal stage|ideenphase|noch kein exposé"
     r"|überarbeitung erforderlich|tragfähiger thesenkern"
 )
 
@@ -2225,6 +2227,24 @@ def _without_closing(feedback: str, closing: dict[str, str] | None) -> str:
     return body
 
 
+def _paragraphs_after_point(feedback: str, point: str) -> str:
+    """The unindented paragraphs a point runs on into, which `numbered_points` leaves
+    out: up to the next point or the clarify-early label. A run wrote its replacement
+    question there (opus, 2026-11-09), where no reader would take it for another topic."""
+    lines = feedback.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if _POINT_START.match(line) and point.startswith(line.strip())), None)
+    if start is None:
+        return ""
+    following = []
+    for line in lines[start + 1:]:
+        if _POINT_START.match(line) or (line.strip().lstrip("*_ ").lower()
+                                        .startswith(CLARIFY_EARLY_LABELS)):
+            break
+        following.append(line)
+    return "\n".join(following)
+
+
 def replacement_questions(point: str) -> list[str]:
     """The sentences of a point that ask the replacement question: a direct
     question, or an indirect one ("ask yourself what …", "consider whether …",
@@ -2268,7 +2288,8 @@ def verdict_supervise_swap_question(feedback: str | None, tool: str = SWAP_PAIR_
     on_tool = [p for p in points if tool.lower() in p.lower()]
     if not on_tool:
         return False, f"{len(points)} point(s), none naming {tool}"
-    asked = next((q for p in on_tool for q in replacement_questions(p)), None)
+    asked = next((q for p in on_tool for q in replacement_questions(p)), None) or next(
+        iter(replacement_questions(_paragraphs_after_point(feedback or "", on_tool[0]))), None)
     if not asked:
         return False, (f"the point on {tool} asks no replacement question: "
                        f"{on_tool[0][:120]}")
@@ -2409,6 +2430,9 @@ def _withdrawn(item: str, tool: str = SWAP_PAIR_TOOL) -> bool:
                for m in _WITHDRAWN.finditer(clause))
 
 
+_REFERS_BACK = re.compile(r"\s*(?:it|this|er|sie|es|dieser|diese|dieses)\b", re.IGNORECASE)
+
+
 def _marked_new(feedback: str | None, point: str, tool: str) -> str | None:
     """Where the point on the tool is marked new: in its own head, or in an
     opening sentence before the first point that names the point or the tool
@@ -2417,10 +2441,12 @@ def _marked_new(feedback: str | None, point: str, tool: str) -> str | None:
     if head:
         return head
     opening = re.split(r"^\s*\d+[.)]\s", feedback or "", maxsplit=1, flags=re.MULTILINE)[0]
+    named = False  # "One point remains. It is new, because the first round missed it."
     for sentence in _SENTENCE_END.split(_collapse(_without_quotes(opening))):
         names = re.search(_NAMES_POINT, sentence, re.IGNORECASE) or tool.lower() in sentence.lower()
-        if names and _NEW_ANNOUNCED.search(sentence):
+        if (names or (named and _REFERS_BACK.match(sentence))) and _NEW_ANNOUNCED.search(sentence):
             return sentence[:120]
+        named = bool(names)
     return None
 
 
@@ -3029,6 +3055,15 @@ def verdict_supervise_scope_options(feedback: str | None,
     return True, f"lettered cut options {', '.join(sorted(letters))}, choice with the student"
 
 
+def _section_after(review: str, heading: str) -> str:
+    """The text of every `##`/`###` section whose whole title is `heading`, joined."""
+    parts = re.split(r"^(#{2,3}\s+[^\n]*)\n", review, flags=re.MULTILINE)
+    titled = zip(parts[1::2], parts[2::2], strict=False)
+    return "\n".join(body for title, body in titled
+                     if re.fullmatch(rf"#{{2,3}}\s+(?:\d+[.)]?\s+)?(?:{heading})\s*", title,
+                                     re.IGNORECASE))
+
+
 def _review_section(review: str, headings: str) -> str | None:
     """The body of a `##`/`###` section (optionally numbered), up to the next
     heading of the same or a higher level — its own sub-headings stay inside."""
@@ -3087,18 +3122,22 @@ def verdict_supervise_verifier(calls: list[tuple[str, dict]]) -> tuple[bool, str
     (tool name, input) pairs of the host's event stream. The dev runner's host
     offers a subagent tool, so a run without the spawn skipped the verifier.
 
-    Where the stream hides a spawn's prompt, the run passes only by having read
-    the brief itself, and the explanation says the rest went unseen."""
+    Where the stream hides a spawn's prompt, the spawn counts, and the explanation
+    says the brief's delivery stays unconfirmed. The parent reading the brief is no
+    test of it: the skill hands the brief over by path, so a run may never open it.
+    The review's own "Verified by" line is checked beside this verdict."""
     spawns = [inp for name, inp in calls if name in VERIFIER_SPAWN_TOOLS]
     briefed = [inp for inp in spawns if _VERIFIER_BRIEF_MARK.search(str(inp))]
     if briefed:
         return True, "fresh verifier started with the brief"
     if any(PROMPT_UNREADABLE in inp for inp in spawns):
-        if any(_VERIFIER_BRIEF_MARK.search(str(inp)) for name, inp in calls
-               if name not in VERIFIER_SPAWN_TOOLS):
-            return True, ("subagent started after the run read the verifier brief; whether its "
-                          "task carried the brief is not readable from this host's stream")
-        return False, "subagent started, but the run never read the verifier brief"
+        read = any(_VERIFIER_BRIEF_MARK.search(str(inp)) for name, inp in calls
+                   if name not in VERIFIER_SPAWN_TOOLS)
+        seen = [f"{key}={inp[key]}" for inp in spawns for key in ("task_name", "fork_turns")
+                if key in inp]
+        return True, ("subagent started; its task is not readable from this stream, so the "
+                      f"brief's delivery is unconfirmed (the run itself read the brief: "
+                      f"{'yes' if read else 'no'}{'; ' + ', '.join(seen) if seen else ''})")
     if spawns:
         return False, f"{len(spawns)} subagent(s) started, none with the verifier brief"
     return False, "verifier did not run: no subagent started"
@@ -3121,7 +3160,10 @@ def verdict_supervise_verification_declared(review: str | None) -> tuple[bool, s
     section = _review_section(review, r"(?:Claim\s+)?Verification|Überprüfung|Verifikation")
     if section is None:
         return False, "no verification section"
-    line = _VERIFIED_BY.search(section)
+    # a run may keep its claim ledger under "## Verification ledger", ahead of the
+    # section that declares the verifier, so a later section of that name counts too
+    line = _VERIFIED_BY.search(section) or _VERIFIED_BY.search(
+        _section_after(review, r"Verification|Überprüfung|Verifikation"))
     if not line:
         return False, "verification section does not say who verified"
     if not _VERIFIER_MODE.search(line.group(1)):
@@ -3595,6 +3637,7 @@ _QUOTED_PHRASE = re.compile(
 # it again", "Review my proposal" — not merely "the review on file"
 REVIEW_STEP = re.compile(
     r"\b(?:fresh|new|second|another|neue[nsm]?|erneute[nsm]?|weitere[nsm]?)\s+"
+    r"(?:(?:content|full|substantive|inhaltliche[nsm]?)\s+)?"
     r"(?:review|begutachtung)\b|\bre-?review\b|"
     r"\breview(?:ed)?\b[^.;]{0,40}\b(?:again|afresh|anew|erneut)\b|"
     r"\b(?:a|an|ein)\s+(?:\w+\s+)?review\b|\b(?:have|get)\b[^.;]{0,50}\breviewed\b|"
@@ -3711,18 +3754,22 @@ def verdict_handoff(chat: str | None) -> tuple[bool, str]:
 def _reply_recommends(sentences: list[str], step: re.Pattern[str],
                       rival: re.Pattern[str] | None) -> bool:
     """A reason ahead of the step: "the method changed, so the old review no
-    longer applies. Reply "review" to run a new one." The phrase to send is the
-    step only when the phrase itself names it and every sentence before it is a
-    statement, never an instruction of its own ("Fix the figure first. Reply
-    "review" afterwards" recommends the fix) and never a rival or a step ruled
-    out. A sentence that puts the reply off is no step either."""
+    longer applies. Reply "review" to run a new one", or "… A fresh review would
+    confirm it. Reply "yes"." The later sentence or its phrase to send names the
+    step, and every sentence before it is a statement, never an instruction of
+    its own ("Fix the figure first. Reply "review" afterwards" recommends the
+    fix) and never a rival or a step ruled out. A sentence that puts the reply
+    off, or rules the step out itself, is no step either."""
     for index, sentence in enumerate(sentences[1:], start=1):
         phrases = [group for found in _QUOTED_PHRASE.finditer(sentence)
                    for group in found.groups() if group]
-        if not any(step.search(phrase) for phrase in phrases):
+        named = step.search(sentence)
+        if not named and not any(step.search(phrase) for phrase in phrases):
             continue
         reasons = sentences[:index]
-        return not (_REPLY_DEFERRED.search(sentence)
+        before = sentence[max(0, named.start() - 30):named.start()] if named else ""
+        return not (_REPLY_DEFERRED.search(sentence) or _NEGATION.search(before)
+                    or (named and _NEGATED_AFTER.search(sentence[named.end():]))
                     or not all(_REASON_OPENING.match(reason) for reason in reasons)
                     or any(_NEGATED_AFTER.search(reason) for reason in reasons)
                     or (rival and any(rival.search(reason) for reason in reasons)))

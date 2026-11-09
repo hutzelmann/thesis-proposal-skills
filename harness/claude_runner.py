@@ -2329,7 +2329,9 @@ def verdict(name: str, scenario: dict, ws: Path, chat: str,
     if scenario.get("extract"):
         return verdict_import_figures(present_files(ws), text_reader(ws))
     if name == "ideate_scoped":
-        return ideate_verdict(ws, chat)
+        # every text the run showed: a run may report the group's work as it reads
+        # it and close on the seed (3 of 3 on one Codex model, 2026-11-08)
+        return ideate_verdict(ws, assistant_text(events or []) or chat)
     if scenario.get("produces"):
         return import_verdict(ws)
     return staged_proposal_verdict(name, scenario, ws, chat)

@@ -206,6 +206,18 @@ def test_superseded_accepts_other_ways_of_recommending_the_review(new_next):
     assert ok, why
 
 
+def test_superseded_accepts_a_review_named_with_its_kind():
+    """Recorded on gpt-6.1-sol, 2026-11-08; a literature review is another step."""
+    ok, why = verdict_handoff_superseded([], [], swap_next(
+        SUPERSEDED, "Get a fresh content review to assess the revised questions, contribution, "
+                    "and feasibility. Reply “Review the narrowed proposal.”"))
+    assert ok, why
+    ok, why = verdict_handoff_superseded([], [], swap_next(
+        SUPERSEDED, 'Get a fresh literature review of the field: "search the field"'))
+    assert not ok
+    assert "expected step" in why
+
+
 @pytest.mark.parametrize("new_next", [
     # the review adversary's false passes (2026-10-13): the word, not the step
     'there is no current review yet, so send it to your supervisor as is: "send it"',
@@ -227,6 +239,9 @@ def test_superseded_fails_when_the_review_is_mentioned_but_not_recommended(new_n
     'Reply "review" to run a new one.',
     'the RQ3 method changed from partner ratings to a single-rater audit, and the review '
     'should check that this still holds up. Reply "re-review" and I\'ll run it.',
+    # recorded: sonnet, 2026-11-09
+    "the Analysis passage on RQ3 changed, and that was the passage the review's blocker cited. "
+    'A fresh review would confirm that the blocker is resolved. Reply "yes" to run it.',
 ])
 def test_a_reason_before_the_phrase_to_send_still_recommends_the_review(new_next):
     ok, why = verdict_handoff_after_revision([P], [], swap_next(AFTER, new_next), CLEAN, P, R, W,
@@ -243,8 +258,9 @@ def test_a_reason_before_the_phrase_to_send_still_recommends_the_review(new_next
     # a rival step among the reasons, or a phrase that names something else
     'the review is older, so build the PDF. Reply "review" if you prefer.',
     'the old review no longer applies. Reply "yes" to build the PDF.',
-    # the review ruled out in the reason
+    # the review ruled out in the reason, or in the later sentence itself
     'the review adds nothing here. Reply "review" if you disagree.',
+    'the method changed. A fresh review is not needed. Reply "yes" to go on.',
 ])
 def test_a_later_sentence_recommends_nothing_unless_a_reason_leads_to_its_phrase(new_next):
     ok, why = verdict_handoff_after_revision([P], [], swap_next(AFTER, new_next), CLEAN, P, R, W,

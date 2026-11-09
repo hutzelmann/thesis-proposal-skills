@@ -18,6 +18,7 @@ import pytest
 from helpers import fixture_proposal
 from l1_checks import (
     SWAP_PAIR_TOOL,
+    _marked_new,
     numbered_points,
     swap_failure_cited,
     verdict_earlier_round_rewritten,
@@ -1072,3 +1073,42 @@ def test_a_feedback_that_keeps_the_staged_points_fails():
     written["slug/feedback.md"] = kept.replace("Decide the scope.", "Scope every gap to it.")
     ok, why = verdict_earlier_round_rewritten(written, STAGED_POINTS, ["slug/slug.md"])
     assert ok, why
+
+
+# ---------- wording real runs used (sweep at cd91527, 2026-11-09) ---------------------
+
+
+def test_a_name_that_survives_replacement_fails_the_swap_test():
+    assert swap_failure_cited("**Mendwright: the scope of the claim is undecided, and the name "
+                              "survives replacement (swap test; missed in the earlier round).**")
+    assert not swap_failure_cited("Mendwright survives the swap test: its default is the object.")
+
+
+def test_a_point_may_run_on_into_the_replacement_question():
+    feedback = ("**Needs revision.** One point to resolve before the start of the thesis.\n\n"
+                "1. **Is the claim about Mendwright or about agent frameworks in general?** "
+                "The contribution section opens on the whole class.\n\n"
+                "What in the thesis would change if a comparable open-source framework offering "
+                "the same two architectures stood in Mendwright's place?\n")
+    passed, why = verdict_supervise_swap_question(feedback, "Mendwright", None)
+    assert passed, why
+    # the negatives: nothing asked after it, and a question past the clarify-early label
+    passed, why = verdict_supervise_swap_question(
+        feedback.split("What in the thesis")[0], "Mendwright", None)
+    assert not passed
+    assert "asks no replacement question" in why
+    passed, why = verdict_supervise_swap_question(
+        feedback.replace("What in the thesis", "Clarify early in the thesis\n\nWhat in the thesis"),
+        "Mendwright", None)
+    assert not passed
+
+
+def test_an_opening_may_mark_the_point_new_in_the_next_sentence():
+    feedback = ("**Needs revision** — resolve the point below. One point remains. It is new, "
+                "because the first round missed it.\n\n1. **Why Mendwright?** What would change "
+                "with a comparable framework in its place?\n")
+    point = "1. **Why Mendwright?** What would change with a comparable framework in its place?"
+    assert _marked_new(feedback, point, "Mendwright")
+    # the negative: "it" with nothing about the point before it
+    assert not _marked_new("The scope is tight. It is new to the field.\n\n"
+                           "1. **Why Mendwright?**\n", "1. **Why Mendwright?**", "Mendwright")
