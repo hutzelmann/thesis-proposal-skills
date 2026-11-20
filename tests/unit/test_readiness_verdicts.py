@@ -30,6 +30,7 @@ from l1_checks import (
     verdict_review_gate_framing,
     verdict_review_ready,
     verdict_review_records_questions,
+    verdict_supervise_gate_decision,
     verdict_supervise_pointers,
     verdict_supervise_points,
     verdict_supervise_ready_block,
@@ -574,5 +575,17 @@ def test_a_patchs_acceptance_is_no_gate():
         "**needs revision**\n\n- Deferral record: Needs deciding whether acceptance includes any "
         "check beyond the failing test.\n")[0]
     for framed in ("I will decide whether to accept this thesis.",
-                   "Deciding whether acceptance of the thesis is possible comes later."):
+                   "Deciding whether acceptance of the thesis is possible comes later.",
+                   "I will decide whether acceptance also follows from a second round."):
         assert not verdict_review_gate_framing(f"**needs revision**\n\n{framed}\n")[0]
+
+
+def test_a_patchs_acceptance_with_an_adverb_is_no_gate():
+    """Recorded: opus supervise_ready, 2026-11-20, a feedback point on the
+    repair's acceptance criterion read as framing the gate."""
+    feedback = ("Verdict: needs revision — before the start of the thesis.\n\n"
+                "- Acceptance criterion: a repair counts as accepted when the failing test "
+                "passes. Decide whether acceptance also requires the rest of the project's "
+                "tests.\n")
+    passed, why = verdict_supervise_gate_decision(feedback)
+    assert passed, why

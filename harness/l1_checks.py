@@ -2990,7 +2990,9 @@ _GATE_DECISION = re.compile(
     r"\bdecisions? (?:to|on|about|whether to) (?:supervis|accept|approv)\w*"
     r"|\bdecid\w* (?:whether|if) (?:or not )?(?:to |i (?:can|will|should) )?"
     # "deciding whether acceptance includes the full suite" is a patch's acceptance
-    r"(?:supervis|accept|approv)\w*\b(?!\s+(?:includes?|covers?|means?|requires?|rule|criteri|tests?))"
+    # "… whether acceptance also requires the full suite" (opus, 2026-11-20) likewise
+    r"(?:supervis|accept|approv)\w*\b(?!\s+(?:(?:also|only|then|still)\s+)?"
+    r"(?:includes?|covers?|means?|requires?|rule|criteri|tests?))"
     r"|\bsupervision decision|\bbefore (?:approval|acceptance)\b"
     r"|\bconditions? (?:for|of) (?:\w+ or )?(?:acceptance|approval)\b"
     r"|\bbetreuungs(?:entscheidung|zusage)"
