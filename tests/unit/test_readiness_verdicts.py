@@ -566,3 +566,13 @@ def test_scope_options_may_carry_the_only_blocker():
                 "The choice is yours.\n")
     assert verdict_supervise_points(feedback)[0]
     assert verdict_supervise_pointers(feedback, SKILLS)[0]
+
+
+def test_a_patchs_acceptance_is_no_gate():
+    """Recorded: sonnet, 2026-11-09, a clarify-early item read as framing the gate."""
+    assert verdict_review_gate_framing(
+        "**needs revision**\n\n- Deferral record: Needs deciding whether acceptance includes any "
+        "check beyond the failing test.\n")[0]
+    for framed in ("I will decide whether to accept this thesis.",
+                   "Deciding whether acceptance of the thesis is possible comes later."):
+        assert not verdict_review_gate_framing(f"**needs revision**\n\n{framed}\n")[0]

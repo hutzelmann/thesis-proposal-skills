@@ -21,6 +21,7 @@ from pathlib import Path
 
 import claude_cli
 import claude_runner
+import gating
 import pytest
 from account_surfaces import PROFILE_DIR
 from claude_cli import JudgeCall, RateLimit
@@ -50,11 +51,12 @@ from claude_runner import (
     staging_plan,
     summary,
     summary_rows,
+    supervise_checks,
     supervise_extra,
-    supervise_verdict,
     telemetry,
     verdict,
 )
+from gating import whole
 from helpers import (
     CLEAN_DRAFT,
     REPO,
@@ -68,6 +70,12 @@ from l1_checks import HELPER_TOOLS, load_closing_note, verdict_l2_grades, verdic
 from routing import DISALLOWED_TOOLS, OUTWARD_TOOLS, tool_calls
 
 STREAMS = Path(__file__).resolve().parent / "data" / "routing_streams"
+
+
+def supervise_verdict(scenario: dict, ws: Path, events: list[dict] | None = None):
+    """The whole supervise contract, every check gating or reported: what these
+    tests pinned before the classes. The gating fold has its own tests."""
+    return whole(supervise_checks(scenario, ws, events))
 ARGS = argparse.Namespace(scenario="check_report", model="haiku", no_skill=False)
 
 
@@ -999,6 +1007,13 @@ def judge(monkeypatch):
     return fake
 
 
+@pytest.fixture
+def density_gates(monkeypatch):
+    """`write_l2_density` as a gate, so the judge's mechanics have a gating
+    criterion to act on; every write criterion only reports in the registry."""
+    monkeypatch.setitem(gating.RULES, "write_l2_density", gating.gate("M1"))
+
+
 def write_draft(ws: Path) -> None:
     """A fresh proposal in a folder of its own, `<slug>/<slug>.md`, beside the
     seed's folder."""
@@ -1118,7 +1133,7 @@ def test_runner_crash_is_a_runner_failure_with_its_line(monkeypatch, tmp_path, c
     def crash(*_args, **_kwargs):
         raise RuntimeError("verdict crashed")
 
-    monkeypatch.setattr(claude_runner, "verdict", crash)
+    monkeypatch.setattr(claude_runner, "scenario_checks", crash)
     log = tmp_path / "log.jsonl"
     assert main(["write_from_seed", "--summary-log", str(log)]) == EXIT_RUNNER
     [line] = logged(log)
@@ -1354,12 +1369,39 @@ def test_judge_graded_by_the_model_under_test_is_flagged(monkeypatch, tmp_path):
 
 
 @pytest.mark.usefixtures("isolated")
+@pytest.mark.usefixtures("density_gates")
 def test_failed_criterion_fails_the_run(monkeypatch, tmp_path, judge):
     judge.grade = "I"
     fake_run(monkeypatch, write_draft)
     log = tmp_path / "log.jsonl"
     assert main(["write_from_seed", "--isolated", "--judge", "--summary-log", str(log)]) == 1
     assert "write_l2_density" in logged(log)[0]["l2_verdict"]
+
+
+@pytest.mark.usefixtures("isolated", "density_gates")
+def test_a_gating_criterion_is_graded_three_times_and_a_reported_one_once(
+        monkeypatch, tmp_path, judge):
+    fake_run(monkeypatch, write_draft)
+    log = tmp_path / "log.jsonl"
+    assert main(["write_from_seed", "--isolated", "--judge", "--summary-log", str(log)]) == 0
+    assert len(judge.prompts) == 4
+    criteria = logged(log)[0]["l2"]["criteria"]
+    assert criteria["write_l2_density"]["grades"] == ["PASS", "PASS", "PASS"]
+    assert criteria["write_l2_density"]["class"] == "gate"
+    assert criteria["write_l2_rq_quality"]["class"] == "report"
+    assert "grades" not in criteria["write_l2_rq_quality"]
+
+
+@pytest.mark.usefixtures("isolated")
+def test_a_failed_reported_criterion_leaves_the_run_passing(monkeypatch, tmp_path, judge):
+    judge.grade = "I"
+    fake_run(monkeypatch, write_draft)
+    log = tmp_path / "log.jsonl"
+    assert main(["write_from_seed", "--isolated", "--judge", "--summary-log", str(log)]) == 0
+    [line] = logged(log)
+    assert line["outcome"] == "PASS"
+    assert "reported failed: write_l2_rq_quality, write_l2_density" in line["l2_verdict"]
+    assert len(judge.prompts) == 2
 
 
 @pytest.mark.usefixtures("isolated")
@@ -1372,7 +1414,7 @@ def test_missing_artifact_is_not_judged(monkeypatch, tmp_path, judge):
     assert judge.prompts == []
 
 
-@pytest.mark.usefixtures("isolated")
+@pytest.mark.usefixtures("isolated", "density_gates")
 def test_notional_cap_stops_further_judge_calls(monkeypatch, tmp_path, judge):
     fake_run(monkeypatch, write_draft)
     log = tmp_path / "log.jsonl"
@@ -1449,7 +1491,7 @@ def test_rejudge_of_a_stream_without_init_records_the_cli_version_as_none(monkey
     assert line["model"] == MODEL_UNDER_TEST  # the result's usage stands in for `init`
 
 
-@pytest.mark.usefixtures("isolated")
+@pytest.mark.usefixtures("isolated", "density_gates")
 def test_rejudge_projection_over_the_cap_stops_the_batch(monkeypatch, tmp_path, judge, capsys):
     no_model_run(monkeypatch)
     judge.cost = 1.0
@@ -1471,6 +1513,7 @@ def test_rejudge_refuses_a_missing_workspace(monkeypatch, tmp_path, judge):
     assert judge.prompts == []
 
 
+@pytest.mark.usefixtures("density_gates")
 def test_rejudge_with_isolation_refused_is_untested(monkeypatch, tmp_path, judge):
     no_model_run(monkeypatch)
     refuse_isolation(monkeypatch)

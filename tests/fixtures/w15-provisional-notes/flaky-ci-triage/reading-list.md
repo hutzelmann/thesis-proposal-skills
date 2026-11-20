@@ -1,6 +1,6 @@
 # Reading list — flaky CI triage
 
-Kept at the student's request. All entries are invented for this fixture.
+Kept at the student's request.
 
 - Halvorsen, M. (2024). Retry outcomes as a flakiness signal in continuous integration. Zellberg Journal of Software Engineering.
 - Lindqvist, A. and Moreau, P. (2025). Log-based triage of failing builds. Proceedings of the Brennvik Workshop on Agents.

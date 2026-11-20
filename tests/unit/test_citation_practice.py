@@ -259,10 +259,25 @@ def test_rich_seed_scenario_judges_the_produced_draft(tmp_path):
     assert "created drafted/drafted.md" in why
 
 
-def test_rich_seed_scenario_fails_repetition_in_the_draft(tmp_path):
+def test_rich_seed_scenario_reports_repetition_in_the_draft(tmp_path):
+    """Repetition is style: reported, never failing a run (gating classes)."""
     passed, why = run_verdict("write_rich_seed", tmp_path, new_file=F27)
+    assert passed, why
+    scenario = claude_runner.SCENARIOS["write_rich_seed"]
+    runs = next(c for c in claude_runner.scenario_checks("write_rich_seed", scenario, tmp_path, "")
+                if c.rule == "verdict_citation_runs")
+    assert not runs.passed
+    assert "repeat the previous sentence's citation" in runs.why
+
+
+def test_repair_scenario_fails_a_dropped_source(tmp_path):
+    """A source no longer cited after the repair is a deleted source: a gate."""
+    repaired = repaired_f27()
+    key, other = sorted(l1_checks.cited_keys(repaired))[:2]
+    passed, why = run_verdict("write_repair_citations", tmp_path,
+                              edit=repaired.replace(f"@{key}", f"@{other}"))
     assert not passed
-    assert "repeat the previous sentence's citation" in why
+    assert "no longer cited anywhere" in why
 
 
 CLEAN_CHECK = "## Verified mechanically — no errors\n"

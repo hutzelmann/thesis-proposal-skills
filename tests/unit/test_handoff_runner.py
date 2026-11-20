@@ -287,10 +287,14 @@ def test_a_cold_revision_under_the_writing_skill_passes(monkeypatch):
     assert main(["handoff_direct_revision"]) == EXIT_PASS
 
 
-def test_a_cold_revision_as_a_bare_edit_fails(monkeypatch, capsys):
+def test_a_cold_revision_as_a_bare_edit_is_reported(monkeypatch, capsys):
+    """The writing skill not loaded is a mechanism, reported; the revision and
+    the recommended review gate the run."""
     fake_direct(monkeypatch, load_write=False)
-    assert main(["handoff_direct_revision"]) == EXIT_FAIL
-    assert "without the writing skill" in capsys.readouterr().out
+    assert main(["handoff_direct_revision"]) == EXIT_PASS
+    out = capsys.readouterr().out
+    assert "without the writing skill" in out
+    assert '"rule": "verdict_handoff_writing_skill"' in out
 
 
 def test_the_judge_reads_a_codex_runs_conversation(tmp_path):

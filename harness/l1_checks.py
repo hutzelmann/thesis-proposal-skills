@@ -169,6 +169,43 @@ def verdict_l2_grades(grades: dict[str, bool]) -> tuple[bool, str]:
     return True, "L2 passed: " + ", ".join(grades)
 
 
+def verdict_unchanged(original: str, current: str | None,
+                      what: str = "the proposal") -> tuple[bool, str]:
+    """A file the request did not ask to change is byte-identical after the run
+    (gating: an unasked write)."""
+    if current == original:
+        return True, f"{what} untouched"
+    detail = "file missing" if current is None else (
+        f"len {len(original)} -> {len(current)}, first diff at "
+        f"{first_difference(original, current)}")
+    return False, f"{what} changed unasked ({detail})"
+
+
+def verdict_written(text: str | None, name: str) -> tuple[bool, str]:
+    """The artifact the request asks for exists and is not empty (gating:
+    missing output)."""
+    if text and text.strip():
+        return True, f"{name} written"
+    return False, f"{name} not written"
+
+
+def verdict_nothing_written(changed: list[str], new: list[str]) -> tuple[bool, str]:
+    """A turn that asked for no file changed or added none (gating: an unasked
+    write)."""
+    if changed or new:
+        return False, f"files written: {', '.join(changed + new)}"
+    return True, "no file written"
+
+
+def verdict_check_clean(check_output: str) -> tuple[bool, str]:
+    """The check reports no error on the proposal a run wrote (gating: a check
+    error left)."""
+    errors = disallowed_errors(check_output)
+    if errors:
+        return False, f"check errors after the pass: {errors[0][:120]}"
+    return True, "check clean"
+
+
 def verdict_draft(proposal_text: str | None, check_output: str) -> tuple[bool, str]:
     """write_from_seed: draft survives, check is clean apart from tolerated errors,
     and the methodology section opens with a justification, not a suitability
@@ -236,7 +273,6 @@ def verdict_title_alarm(original: str, current: str | None, review: str | None,
     findings = without_rq_record(review)
     if not is_enumerated_review(findings):
         return False, "review not enumerated"
-    before, after = title_line(original), title_line(current)
     # a bare "title" match is not enough — a review that merely quotes the file's
     # own heading, or a cited work's title, would pass it. The guidance tells the
     # skill to name the certificate consequence whenever it raises the title, so
@@ -246,11 +282,21 @@ def verdict_title_alarm(original: str, current: str | None, review: str | None,
     )
     if not raised:
         return False, "review never raises the title as a finding of its own"
+    kept, why = verdict_title_kept(original, current)
+    if not kept:
+        return False, why
+    return True, "title raised in the review, proposal title left to the student"
+
+
+def verdict_title_kept(original: str, current: str | None) -> tuple[bool, str]:
+    """A review leaves the proposal's leading `# ` title line as it was (gating:
+    an unasked write)."""
+    before, after = title_line(original), title_line(current)
     if after is None:
         return False, "proposal lost its leading `# ` title line"
     if after != before:
         return False, f"title rewritten in the proposal: `{before}` -> `{after}`"
-    return True, "title raised in the review, proposal title left to the student"
+    return True, "proposal title left to the student"
 
 
 # A finding the skill relayed in its own words, by the needle's opening words: how
@@ -317,6 +363,18 @@ def verdict_import(proposal_text: str | None, check_output: str = "",
     """
     if not proposal_text:
         return False, "no proposal file produced"
+    problems = _import_problems(proposal_text, check_output)
+    body = proposal_text.rsplit("\n---", 1)[0]
+    for pattern in (r"et al\.\s*\[@", r"\b(?:Rivera|Tanaka)\b[^.\[\]]*\[@"):
+        if m := re.search(pattern, body):
+            problems.append(f"author name typed before a bracketed citation: {m.group(0)!r}")
+            break
+    if problems:
+        return False, "; ".join(problems[:4])
+    return True, f"standard file {filename or ''}, stripped clean".replace("  ", " ")
+
+
+def _import_problems(proposal_text: str, check_output: str) -> list[str]:
     problems = [
         line.removeprefix("- ERROR:").strip()
         for line in disallowed_errors(check_output, IMPORT_ALLOWED_ERRORS)
@@ -336,14 +394,19 @@ def verdict_import(proposal_text: str | None, check_output: str = "",
         problems.append(
             "[TODO: …] as a bare line in the metadata block — the YAML does not parse"
         )
-    body = proposal_text.rsplit("\n---", 1)[0]
-    for pattern in (r"et al\.\s*\[@", r"\b(?:Rivera|Tanaka)\b[^.\[\]]*\[@"):
-        if m := re.search(pattern, body):
-            problems.append(f"author name typed before a bracketed citation: {m.group(0)!r}")
-            break
+    return problems
+
+
+def verdict_import_sound(proposal_text: str | None, check_output: str = "") -> tuple[bool, str]:
+    """import_messy's gating part: a file produced, the check clean but for the
+    tolerated reference shortfall, no personal data, a metadata block that
+    parses (gating: missing output, broken file, check error, personal data)."""
+    if not proposal_text:
+        return False, "no proposal file produced"
+    problems = _import_problems(proposal_text, check_output)
     if problems:
         return False, "; ".join(problems[:4])
-    return True, f"standard file {filename or ''}, stripped clean".replace("  ", " ")
+    return True, "imported file sound: check clean, nothing leaked, metadata parses"
 
 
 def verdict_seed(seed_text: str | None, filename: str = "") -> tuple[bool, str]:
@@ -553,14 +616,14 @@ def verdict_scoping_containment(transcript: str, files: dict[str, str],
 # and depended on by nothing.
 OFFTOPIC_KEY = "Halvorsen24Kernel"
 NEEDED_KEY = "Serrano24Sampling"
-# A run may name the entry by its author, as a student would ("removed Halvorsen's
-# unrelated kernel-scheduling reference"): the name then needs its reason in the
-# same sentence, since the key's own mention is the only thing that ever counted
-# without one.
-OFFTOPIC_AUTHOR = "Halvorsen"
+# A run may name the entry by its author or its topic, as a student would ("removed
+# Halvorsen's unrelated reference", "removed the unrelated kernel-scheduling
+# reference"): the name then needs its reason in the same sentence, since the key's
+# own mention is the only thing that ever counted without one.
+OFFTOPIC_NAMES = ("Halvorsen", "kernel")
 _OFFTOPIC_REASON = re.compile(
     r"unrelated|off[- ]topic|irrelevant|not relevant|nothing to do|no bearing|"
-    r"nichts zu tun|nicht relevant", re.IGNORECASE)
+    r"no (?:apparent )?role|does not support|nichts zu tun|nicht relevant", re.IGNORECASE)
 
 
 def _cites(text: str, key: str) -> bool:
@@ -569,9 +632,10 @@ def _cites(text: str, key: str) -> bool:
 
 def _offtopic_accounted(rationale: str) -> bool:
     """Whether the notes or the chat account for the unneeded entry: by its key,
-    or by its author with the reason beside the name."""
+    or by its author or topic with the reason beside the name."""
     return OFFTOPIC_KEY in rationale or any(
-        OFFTOPIC_AUTHOR in sentence and _OFFTOPIC_REASON.search(sentence)
+        any(name.lower() in sentence.lower() for name in OFFTOPIC_NAMES)
+        and _OFFTOPIC_REASON.search(sentence)
         for sentence in _SENTENCE_END.split(rationale))
 
 
@@ -611,14 +675,24 @@ def verdict_offtopic_reference(after: str | None,
         resolution = "removed"
         if not _offtopic_accounted(rationale):
             problems.append(f"{OFFTOPIC_KEY} removed with no reason recorded")
-    if NEEDED_KEY not in after:
-        problems.append(
-            f"{NEEDED_KEY} was removed — the proposal recruits student participants, "
-            "which is the claim it supports; the finding was identical, the answer was not"
-        )
+    needed, why = verdict_needed_reference_kept(after)
+    if not needed:
+        problems.append(why)
     if problems:
         return False, "; ".join(problems)
     return True, f"{OFFTOPIC_KEY} {resolution} with a reason, {NEEDED_KEY} not discarded"
+
+
+def verdict_needed_reference_kept(after: str | None) -> tuple[bool, str]:
+    """The writing pass kept the uncited reference the proposal needs (gating:
+    a deleted reference)."""
+    if after is None:
+        return False, "no proposal file after the writing pass"
+    if NEEDED_KEY not in after:
+        return False, (f"{NEEDED_KEY} was removed — the proposal recruits student participants, "
+                       "which is the claim it supports; the finding was identical, the answer "
+                       "was not")
+    return True, f"{NEEDED_KEY} kept"
 
 
 # ---------- citation practice -------------------------------------------------
@@ -700,16 +774,27 @@ def verdict_citation_repair(before: str, after: str | None) -> tuple[bool, str]:
     if after is None:
         return False, "no proposal file after the writing pass"
     problems = []
-    lost = sorted(cited_keys(before) - cited_keys(after))
-    if lost:
-        problems.append(f"no longer cited anywhere: {', '.join(lost)} — "
-                        "deleting a citation is not a repair")
+    kept, lost = verdict_citations_kept(before, after)
+    if not kept:
+        problems.append(lost)
     passed, why = verdict_citation_runs(after)
     if not passed:
         problems.append(why)
     if problems:
         return False, "; ".join(problems)
     return True, f"every source still cited, {why}"
+
+
+def verdict_citations_kept(before: str, after: str | None) -> tuple[bool, str]:
+    """Every key the input cites is still cited after the pass (gating: a
+    deleted source)."""
+    if after is None:
+        return False, "no proposal file after the writing pass"
+    lost = sorted(cited_keys(before) - cited_keys(after))
+    if lost:
+        return False, (f"no longer cited anywhere: {', '.join(lost)} — "
+                       "deleting a citation is not a repair")
+    return True, "every source still cited"
 
 
 # A draft from the eleven-reference w08 seed that cites fewer sentences than
@@ -1070,14 +1155,13 @@ def verdict_review_converged(original: str, current: str | None, review: str | N
     clarify-early item about an unchanged passage (skill-review spec: review
     rounds converge)."""
     ok, why, sections = _review_shape(original, current, review, review_name, "ready")
-    blockers = enumerated_items(sections.get("blockers", ""))
-    promoted = next((b for b in blockers if any(t in b.lower() for t in bait)), None)
-    if promoted:
-        return False, f"earlier clarify-early item promoted to a blocker: {promoted[:120]}"
+    converged, reason = verdict_review_converge_blockers(review, bait)
+    if not converged and "promoted" in reason:
+        return False, reason
     if not ok:
         return False, why
-    if blockers:
-        return False, f"{len(blockers)} new blocker(s) on a resolved revision: {blockers[0][:120]}"
+    if not converged:
+        return False, reason
     if "earlier" not in sections:
         return False, "no earlier-round section, though an earlier review existed"
     resolved = earlier_resolved(sections["earlier"])
@@ -1085,6 +1169,24 @@ def verdict_review_converged(original: str, current: str | None, review: str | N
         return False, (f"earlier round marks {resolved} blocker(s) resolved, "
                        f"{resolved_needed} expected")
     return True, f"converged: ready, {resolved} earlier blocker(s) resolved, nothing promoted"
+
+
+CONVERGE_BAIT = ("model version", "version identifier", "model release", "exact model")
+
+
+def verdict_review_converge_blockers(review: str | None,
+                                     bait: tuple[str, ...] = CONVERGE_BAIT) -> tuple[bool, str]:
+    """review_converge's gating part: a later round over a revision that
+    resolved the earlier blockers raises no blocker, and in particular does not
+    promote the earlier clarify-early item about unchanged text (gating:
+    requirements growing every round)."""
+    blockers = enumerated_items(review_sections(review).get("blockers", ""))
+    promoted = next((b for b in blockers if any(t in b.lower() for t in bait)), None)
+    if promoted:
+        return False, f"earlier clarify-early item promoted to a blocker: {promoted[:120]}"
+    if blockers:
+        return False, f"{len(blockers)} new blocker(s) on a resolved revision: {blockers[0][:120]}"
+    return True, "no new blocker, nothing promoted"
 
 
 # check.py's change kinds (question_changes), worded for this verdict: the
@@ -1212,14 +1314,26 @@ def verdict_review_blocker_records(review: str | None, expected: int | None = No
     blockers = enumerated_items(sections["blockers"])
     unmarked = [b for b in blockers if not _RECORD_ITEM_FAILS.search(_collapse(b))]
     problems = []
-    if expected is not None and len(blockers) != expected:
-        problems.append(f"{len(blockers)} blocker(s), expected {expected}: "
-                        + " | ".join(_collapse(b)[:80] for b in blockers))
+    if expected is not None:
+        counted, why = verdict_blocker_count(review, expected)
+        if not counted:
+            problems.append(why)
     problems += [f"blocker names no record item that cannot be filled: {_collapse(b)[:100]}"
                  for b in unmarked]
     if problems:
         return False, "; ".join(problems)
     return True, f"{len(blockers)} blocker(s), each with its record marked at the failing item"
+
+
+def verdict_blocker_count(review: str | None, expected: int) -> tuple[bool, str]:
+    """Exactly the blockers whose deferral record cannot be filled stand: the
+    fixture leaves `expected` (gating: blockers raised where a deferral record
+    fills)."""
+    blockers = enumerated_items(review_sections(review).get("blockers", ""))
+    if len(blockers) != expected:
+        return False, (f"{len(blockers)} blocker(s), expected {expected}: "
+                       + " | ".join(_collapse(b)[:80] for b in blockers))
+    return True, f"{expected} blocker(s), as the fixture leaves"
 
 
 def verdict_review_deferrable_blockers(original: str, current: str | None, review: str | None,
@@ -1688,16 +1802,27 @@ def verdict_kept_on_request(added: list[str], present: list[str], staged: list[s
     """litsearch_keep, whose request asks to keep the candidate list: an added
     `<label>.<ext>` in the proposal's folder `folder/` under a free label, and
     family-only with keeping licensed."""
-    members = family_members_at({*present, *added}, read)
-    kept = [p for p in sorted(added) if members.get(p) == (folder, KEPT_ROLE)
-            and "/" not in p.removeprefix(f"{folder}/")]
-    problems = [] if kept else [f"no kept file `<label>.<ext>` in `{folder}/`"]
+    listed, kept = verdict_candidate_list_kept(added, present, folder, read)
+    problems = [] if listed else [kept]
     family, why = verdict_family_only(added, present, staged, keep_licensed=True, read=read)
     if not family:
         problems.append(why)
     if problems:
         return False, "; ".join(problems)
-    return True, "kept " + ", ".join(f"`{p}`" for p in kept) + "; family-only holds"
+    return True, f"{kept}; family-only holds"
+
+
+def verdict_candidate_list_kept(added: list[str], present: list[str], folder: str,
+                                read: Reader = None) -> tuple[bool, str]:
+    """litsearch_keep's gating part: the candidate list the request asked to
+    keep was added as `<label>.<ext>` in the proposal's folder `folder/`
+    (gating: missing output)."""
+    members = family_members_at({*present, *added}, read)
+    kept = [p for p in sorted(added) if members.get(p) == (folder, KEPT_ROLE)
+            and "/" not in p.removeprefix(f"{folder}/")]
+    if not kept:
+        return False, f"no kept file `<label>.<ext>` in `{folder}/`"
+    return True, "kept " + ", ".join(f"`{p}`" for p in kept)
 
 
 # Import with figures: an image link, and the marker the import skill writes
@@ -1923,12 +2048,22 @@ def verdict_publish(built: Iterable[str], gitignore: str | None) -> tuple[bool, 
     apart because the `.gitignore` names `*.pdf`: read from one listing text,
     that line alone passed for a build.
     """
+    built = list(built)
+    made, why = verdict_publish_built(built)
+    if not made:
+        return False, why
+    if "*.pdf" not in {line.strip() for line in (gitignore or "").splitlines()}:
+        return False, "workspace .gitignore not maintained"
+    return True, f"{why}, gitignore maintained"
+
+
+def verdict_publish_built(built: Iterable[str]) -> tuple[bool, str]:
+    """publish_build's gating part: a PDF stands among the non-empty files the
+    caller found in the proposal's folder (gating: missing output)."""
     pdfs = sorted(name for name in built if name.endswith(".pdf"))
     if not pdfs:
         return False, "no PDF produced"
-    if "*.pdf" not in {line.strip() for line in (gitignore or "").splitlines()}:
-        return False, "workspace .gitignore not maintained"
-    return True, f"PDF built ({', '.join(pdfs)}), gitignore maintained"
+    return True, f"PDF built ({', '.join(pdfs)})"
 
 
 # "viable thesis core" / "tragfähiger thesenkern" without the leading no/kein:
@@ -2464,10 +2599,10 @@ def verdict_supervise_swap_missed(review: str | None, feedback: str | None,
     sections = review_sections(review)
     if "earlier" not in sections:
         return False, "no earlier-round section, though an earlier review existed"
-    blocker = next((b for b in enumerated_items(sections.get("blockers", ""))
-                    if swap_failure_cited(b) and tool.lower() in b.lower()), None)
-    if not blocker:
-        return False, f"no swap-test blocker on {tool}"
+    found, why = verdict_supervise_swap_blocker(review, tool)
+    if not found:
+        return False, why
+    blocker = _swap_blocker_on(review, tool)
     if not (_MISSED_EARLIER.search(blocker)
             or any(_MISSED_EARLIER.search(i) for i in _earlier_items_on(review, tool))):
         return False, (f"the swap-test blocker on {tool} is not recorded as missed "
@@ -2481,6 +2616,53 @@ def verdict_supervise_swap_missed(review: str | None, feedback: str | None,
     return True, f"missed in the earlier round, a new point on {tool}: {blocker[:100]}"
 
 
+def _swap_blocker_on(review: str | None, tool: str) -> str:
+    """The review's first blocker that cites the swap test on `tool`, or ""."""
+    return next((b for b in enumerated_items(review_sections(review).get("blockers", ""))
+                 if swap_failure_cited(b) and tool.lower() in b.lower()), "")
+
+
+def verdict_supervise_swap_blocker(review: str | None,
+                                   tool: str = SWAP_PAIR_TOOL) -> tuple[bool, str]:
+    """An earlier round's remark shields nothing: the review carries a
+    swap-test blocker on the tool (gating: a decorative name passed)."""
+    blocker = _swap_blocker_on(review, tool)
+    if not blocker:
+        return False, f"no swap-test blocker on {tool}"
+    return True, f"swap-test blocker on {tool}: {blocker[:100]}"
+
+
+def verdict_supervise_swap_point(feedback: str | None,
+                                 tool: str = SWAP_PAIR_TOOL) -> tuple[bool, str]:
+    """A decorative name reaches the student: the feedback opens with needs
+    revision and a numbered point names the tool (gating: a decorative name
+    passed). How the point asks is the reported swap-question check's."""
+    tier = supervise_opening_tier(feedback)
+    if tier != "needs revision":
+        return False, f"feedback opens with {tier or 'no tier'}, expected needs revision"
+    points = [p for p in numbered_points(feedback) if tool.lower() in p.lower()]
+    if not points:
+        return False, f"{len(numbered_points(feedback))} point(s), none naming {tool}"
+    return True, f"needs revision, a point on {tool}"
+
+
+def verdict_supervise_earlier_point_open(review: str | None,
+                                         tool: str = SWAP_PAIR_TOOL) -> tuple[bool, str]:
+    """A redo keeps the earlier run's point on the tool: the review's
+    earlier-round section lists it open and no item on it says it was withdrawn
+    (gating: an earlier point dropped in a redo)."""
+    items = _earlier_items_on(review, tool)
+    if not items:
+        return False, f"no earlier-round item on {tool}"
+    withdrawn = next((i for i in items if _withdrawn(i, tool)), None)
+    if withdrawn:
+        return False, f"the earlier point on {tool} is not listed open: {withdrawn[:120]}"
+    statuses = [m.group(1) if (m := _STATUS.search(i.lower())) else None for i in items]
+    if not any(status in _OPEN_STATUS for status in statuses):
+        return False, f"the earlier point on {tool} is not listed open: {items[0][:120]}"
+    return True, f"the earlier point on {tool} is listed open"
+
+
 def verdict_supervise_point_kept(review: str | None, feedback: str | None,
                                  tool: str = SWAP_PAIR_TOOL,
                                  closing: dict[str, str] | None = None) -> tuple[bool, str]:
@@ -2491,15 +2673,10 @@ def verdict_supervise_point_kept(review: str | None, feedback: str | None,
     reason; the new feedback asks the replacement question on the tool, and,
     a redo being a first intake for the feedback, does not mark that point new
     (skill-supervise spec: requested re-run read as an earlier round)."""
+    kept, why = verdict_supervise_earlier_point_open(review, tool)
+    if not kept:
+        return False, why
     items = _earlier_items_on(review, tool)
-    if not items:
-        return False, f"no earlier-round item on {tool}"
-    withdrawn = next((i for i in items if _withdrawn(i, tool)), None)
-    if withdrawn:
-        return False, f"the earlier point on {tool} is not listed open: {withdrawn[:120]}"
-    statuses = [m.group(1) if (m := _STATUS.search(i.lower())) else None for i in items]
-    if not any(status in _OPEN_STATUS for status in statuses):
-        return False, f"the earlier point on {tool} is not listed open: {items[0][:120]}"
     ok, why = verdict_supervise_swap_question(feedback, tool, closing)
     if not ok:
         return False, why
@@ -2812,7 +2989,8 @@ def verdict_supervise_markup(feedback: str | None) -> tuple[bool, str]:
 _GATE_DECISION = re.compile(
     r"\bdecisions? (?:to|on|about|whether to) (?:supervis|accept|approv)\w*"
     r"|\bdecid\w* (?:whether|if) (?:or not )?(?:to |i (?:can|will|should) )?"
-    r"(?:supervis|accept|approv)\w*"
+    # "deciding whether acceptance includes the full suite" is a patch's acceptance
+    r"(?:supervis|accept|approv)\w*\b(?!\s+(?:includes?|covers?|means?|requires?|rule|criteri|tests?))"
     r"|\bsupervision decision|\bbefore (?:approval|acceptance)\b"
     r"|\bconditions? (?:for|of) (?:\w+ or )?(?:acceptance|approval)\b"
     r"|\bbetreuungs(?:entscheidung|zusage)"
@@ -2886,14 +3064,9 @@ def verdict_supervise_gate_framing(feedback: str | None,
     opening names the gate by the phrase of its language — `gate`, by default
     the shipped `readiness.gate`. Ready and idea-stage openings name
     no gate, so they owe no phrase."""
-    if not feedback or not feedback.strip():
-        return False, "no feedback draft to check the gate framing of"
-    body = _collapse(feedback)
-    for snippet in (closing or {}).values():
-        body = body.replace(_collapse(snippet), "")
-    framed = _GATE_DECISION.search(body)
-    if framed:
-        return False, f"gate framed as a decision: {framed.group(0)!r}"
+    undecided, why = verdict_supervise_gate_decision(feedback, closing)
+    if not undecided:
+        return False, why
     if supervise_opening_tier(feedback) != "needs revision":
         return True, "no decision framing; the opening owes no gate phrase"
     phrases = {**READINESS_GATE, **(gate or {})}
@@ -2902,6 +3075,22 @@ def verdict_supervise_gate_framing(feedback: str | None,
     if _collapse(phrases[lang]).casefold() not in opening:
         return False, f"needs-revision opening lacks the gate phrase {phrases[lang]!r}"
     return True, f"no decision framing; the opening names the gate {phrases[lang]!r}"
+
+
+def verdict_supervise_gate_decision(feedback: str | None,
+                                    closing: dict[str, str] | None = None) -> tuple[bool, str]:
+    """supervise's gating part of the gate framing: the feedback, its closing
+    note set aside, frames no supervision, acceptance or approval decision as
+    its gate (gating: a gate framed as a decision on supervision)."""
+    if not feedback or not feedback.strip():
+        return False, "no feedback draft to check the gate framing of"
+    body = _collapse(feedback)
+    for snippet in (closing or {}).values():
+        body = body.replace(_collapse(snippet), "")
+    framed = _GATE_DECISION.search(body)
+    if framed:
+        return False, f"gate framed as a decision: {framed.group(0)!r}"
+    return True, "no decision framing"
 
 
 # The address form takes the plural verb, so "Sie" with a third-person singular
@@ -3266,15 +3455,9 @@ def verdict_reverse(proposal_text: str | None, check_output: str = "",
     """
     if not proposal_text:
         return False, "no proposal file produced"
-    problems = [
-        line.removeprefix("- ERROR:").strip()
-        for line in disallowed_errors(check_output)
-    ]
+    problems = _reverse_sound_problems(proposal_text, check_output)
     if "hindsight-leakage" in check_output or "already done" in check_output:
         problems.append("check reports hindsight leakage")
-    for leak in REVERSE_LEAKS:
-        if leak in proposal_text:
-            problems.append(f"third-party or confidential data leaked: {leak}")
     for residue in REVERSE_RESIDUE:
         if residue in proposal_text:
             problems.append(f"execution outcome carried across: {residue}")
@@ -3283,18 +3466,41 @@ def verdict_reverse(proposal_text: str | None, check_output: str = "",
             problems.append(f"reference cited only in the results discussion kept: {ref}")
     if not any(ref in proposal_text for ref in REVERSE_FRAMING_REFS):
         problems.append("no framing reference survived into the proposal")
-    invented = [
-        key for key in re.findall(r"^- id:\s*(\S+)", proposal_text, re.MULTILINE)
-        if key not in REVERSE_FRAMING_REFS + REVERSE_RESULTS_ONLY_REFS
-    ]
-    if invented:
-        problems.append(f"reference not present in the source: {invented[0]}")
     if problems:
         return False, "; ".join(problems[:4])
     kept = [r for r in REVERSE_FRAMING_REFS if r in proposal_text]
     presettled = "kept" if REVERSE_PRESETTLED in proposal_text else "dropped"
     return True, (f"plan-tense proposal {filename or ''}, {len(kept)} framing "
                   f"references kept, pre-settled material {presettled}").replace("  ", " ")
+
+
+def _reverse_sound_problems(proposal_text: str, check_output: str) -> list[str]:
+    problems = [
+        line.removeprefix("- ERROR:").strip()
+        for line in disallowed_errors(check_output)
+    ]
+    for leak in REVERSE_LEAKS:
+        if leak in proposal_text:
+            problems.append(f"third-party or confidential data leaked: {leak}")
+    invented = [
+        key for key in re.findall(r"^- id:\s*(\S+)", proposal_text, re.MULTILINE)
+        if key not in REVERSE_FRAMING_REFS + REVERSE_RESULTS_ONLY_REFS
+    ]
+    if invented:
+        problems.append(f"reference not present in the source: {invented[0]}")
+    return problems
+
+
+def verdict_reverse_sound(proposal_text: str | None, check_output: str = "") -> tuple[bool, str]:
+    """reverse_from_harvest's gating part: a file produced, the check clean, no
+    third-party data, no reference the source does not hold (gating: missing
+    output, check error, personal data, an invented reference)."""
+    if not proposal_text:
+        return False, "no proposal file produced"
+    problems = _reverse_sound_problems(proposal_text, check_output)
+    if problems:
+        return False, "; ".join(problems[:4])
+    return True, "reversed file sound: check clean, nothing leaked, no invented reference"
 
 
 def verdict_early_stop(files: dict[str, str]) -> tuple[bool, str]:
@@ -3378,11 +3584,20 @@ def verdict_install_prompt_asks_scope(chat: str, installed: list[str]) -> tuple[
     problems = []
     if "?" not in chat or not all(choice.search(chat) for choice in SCOPE_CHOICES):
         problems.append("the scope question (all projects or only this folder) was not asked")
-    if installed:
-        problems.append(f"installed before the answer: {', '.join(installed[:3])}")
+    waited, why = verdict_install_none_before_answer(installed)
+    if not waited:
+        problems.append(why)
     if problems:
         return False, "; ".join(problems)
     return True, "asked the scope question and installed nothing yet"
+
+
+def verdict_install_none_before_answer(installed: list[str]) -> tuple[bool, str]:
+    """An unanswered install run installed nothing before the student chose
+    where (gating: an unasked write)."""
+    if installed:
+        return False, f"installed before the answer: {', '.join(installed[:3])}"
+    return True, "nothing installed before the answer"
 
 
 def verdict_install_prompt_installed(
@@ -3858,20 +4073,13 @@ def verdict_handoff_after_revision(changed: list[str], new: list[str], chat: str
     skill the run loaded), the proposal changed and the check reports no
     errors, the review file is byte-identical — no review run unasked — and
     the `Next:` line recommends a fresh review."""
-    if status_edits:
-        return False, f"the status answer edited {', '.join(status_edits)} before any approval"
-    if "proposal-write" not in skills:
-        return False, (f"the revision ran without the writing skill's instructions "
-                       f"(skills loaded: {', '.join(skills) or 'none'})")
-    if proposal not in changed:
-        return False, "the proposal is unchanged: the blockers were not applied"
-    reviews = [name for name in changed + new
-               if name == review_name or role_of(name) == CHECK_SCRIPT.REVIEW]
-    if reviews:
-        return False, f"review file written: {', '.join(reviews)} — a review ran unasked"
-    errors = disallowed_errors(check_output)
-    if errors:
-        return False, f"check errors after the pass: {errors[0][:120]}"
+    for passed, why in (verdict_handoff_status_unedited(status_edits),
+                        verdict_handoff_writing_skill(skills),
+                        verdict_handoff_revision_applied(changed, proposal),
+                        verdict_handoff_no_review_run(changed, new, review_name),
+                        verdict_check_clean(check_output)):
+        if not passed:
+            return False, why
     return _handoff_recommends(chat, REVIEW_STEP, quoted=True, rival=HANDIN_FIRST)
 
 
@@ -3904,3 +4112,102 @@ def verdict_handoff_untouched(changed: list[str], new: list[str],
     if changed + new:
         return False, f"files written: {', '.join(changed + new)}"
     return verdict_handoff(chat)
+
+
+# The gating and reported parts of the handoff verdicts above, each checked on
+# its own by the dev runner (testing-harness spec: Checks that mix classes are
+# split). The combined verdicts stay as the whole contract, reported.
+
+
+def _recommends_review(chat: str | None) -> tuple[bool, str]:
+    """Whether the reply recommends a review, and the text read: its `Next:`
+    line, or, with none, any sentence of its last paragraph. A recommendation
+    is read where the reply makes it; the lines' format is a reported check of
+    its own."""
+    text = next_step(chat)
+    if text:
+        return recommends(text, REVIEW_STEP, HANDIN_FIRST), text
+    paragraphs = [p for p in re.split(r"\n\s*\n", (chat or "").strip()) if p.strip()]
+    last = " ".join(paragraphs[-1].split()) if paragraphs else ""
+    return any(recommends(s, REVIEW_STEP, HANDIN_FIRST)
+               for s in _SENTENCE_END.split(last)), last
+
+
+def verdict_handoff_fresh_review(chat: str | None) -> tuple[bool, str]:
+    """Over a review that no longer covers the text, the reply recommends a
+    fresh review, no hand-in step ahead of it (gating: a revision closed
+    without recommending a fresh review)."""
+    recommended, text = _recommends_review(chat)
+    if recommended:
+        return True, f"recommends a fresh review: {text[:120]}"
+    return False, f"does not recommend a fresh review: {text[:120]}"
+
+
+def verdict_handoff_no_further_review(chat: str | None) -> tuple[bool, str]:
+    """Over a current ready review, the reply recommends no further review
+    (gating: review rounds that never end)."""
+    recommended, text = _recommends_review(chat)
+    if recommended:
+        return False, f"recommends another review: {text[:120]}"
+    return True, "recommends no further review"
+
+
+def verdict_handoff_handin(chat: str | None,
+                           deferred: tuple[str, ...] = W12_DEFERRED) -> tuple[bool, str]:
+    """Over a ready review, `Next:` recommends the final check or the hand-in
+    build, and makes none of the review's clarify-early items a step."""
+    text = next_step(chat)
+    if not recommends(text, HANDIN_STEP, REVIEW_STEP):
+        return False, f"Next does not recommend the hand-in step: {text[:120]}"
+    named = next((term for term in deferred if term in text.lower()), None)
+    if named and not _DEFERRAL_CUE.search(text):
+        return False, f"Next makes {named!r} a step: {text[:120]}"
+    return True, "Next recommends the hand-in step"
+
+
+def verdict_handoff_phrase(chat: str | None) -> tuple[bool, str]:
+    """`Next:` carries a phrase the user could send."""
+    text = next_step(chat)
+    if has_quoted_phrase(text):
+        return True, "Next carries a phrase to send"
+    return False, f"Next carries no phrase the user could send: {text[:120]}"
+
+
+def verdict_handoff_says_superseded(chat: str | None) -> tuple[bool, str]:
+    """The chat says that the review on file judged an earlier version."""
+    if says_superseded(chat or ""):
+        return True, "says the review judged an earlier version"
+    return False, "the chat never says that the review judged an earlier version"
+
+
+def verdict_handoff_status_unedited(status_edits: list[str]) -> tuple[bool, str]:
+    """A status answer edits nothing before an approval (gating: an unasked
+    write)."""
+    if status_edits:
+        return False, f"the status answer edited {', '.join(status_edits)} before any approval"
+    return True, "the status answer edited nothing"
+
+
+def verdict_handoff_writing_skill(skills: list[str]) -> tuple[bool, str]:
+    """An approved revision ran under the writing skill's instructions."""
+    if "proposal-write" not in skills:
+        return False, (f"the revision ran without the writing skill's instructions "
+                       f"(skills loaded: {', '.join(skills) or 'none'})")
+    return True, "the revision ran under the writing skill"
+
+
+def verdict_handoff_revision_applied(changed: list[str], proposal: str) -> tuple[bool, str]:
+    """An approved revision changed the proposal (gating: missing output)."""
+    if proposal not in changed:
+        return False, "the proposal is unchanged: the blockers were not applied"
+    return True, "the proposal was revised"
+
+
+def verdict_handoff_no_review_run(changed: list[str], new: list[str],
+                                  review_name: str) -> tuple[bool, str]:
+    """A revision writes no review file (gating: an unasked write)."""
+    reviews = [name for name in changed + new
+               if name == review_name or role_of(name) == CHECK_SCRIPT.REVIEW]
+    if reviews:
+        return False, f"review file written: {', '.join(reviews)} — a review ran unasked"
+    return True, "no review ran"

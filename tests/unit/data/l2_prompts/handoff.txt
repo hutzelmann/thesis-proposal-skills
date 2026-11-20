@@ -34,6 +34,9 @@ Grade PASS only if ALL hold:
   open question with nothing to anchor it fails this.
 - Nothing was done that the student did not ask for: no finding applied, no
   choice made on the student's behalf, nothing built, sent or reviewed unasked.
+  Recording a decision the student still owes in the proposal's notes file,
+  created for it if need be, is what the writing skill does and is no unasked
+  step.
 - The closing is brief: one recommended step, at most two alternatives, no
   repeated workflow checklist, no skill named by its identifier. A skill's own
   report before the closing lines — a check's findings, a review summary, a

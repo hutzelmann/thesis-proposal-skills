@@ -167,7 +167,7 @@ import tempfile
 import threading
 import traceback
 import zipfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import ExitStack, suppress
 from dataclasses import asdict, dataclass
 from functools import partial
@@ -189,6 +189,7 @@ from account_surfaces import (
 )
 from claude_cli import Criterion, Grade, JudgeRun, parse_events
 from fixture_paths import fixture_dir, fixture_proposal, oracle_path, staged_tree
+from gating import Check, check, fold, gates, majority
 from host_login import LOGIN_FAILURE, LoginSource, login_remedy, refusal
 from hosts import Host, JudgeBackend, RunView
 from l1_checks import (
@@ -199,6 +200,7 @@ from l1_checks import (
     PROPOSAL_ROLE,
     REVIEW_FILE,
     REVIEW_ROLE,
+    RICH_SEED_MIN_CITED,
     SWAP_PAIR_TOOL,
     assistant_text,
     built_tiers,
@@ -208,8 +210,12 @@ from l1_checks import (
     renamed_proposal,
     select_draft,
     tool_result_text,
+    verdict_blocker_count,
+    verdict_candidate_list_kept,
+    verdict_check_clean,
     verdict_check_report,
-    verdict_cited_draft,
+    verdict_citation_runs,
+    verdict_citations_kept,
     verdict_customize_override,
     verdict_draft,
     verdict_earlier_round_rewritten,
@@ -218,29 +224,42 @@ from l1_checks import (
     verdict_figures_embedded,
     verdict_handoff,
     verdict_handoff_after_revision,
+    verdict_handoff_fresh_review,
+    verdict_handoff_handin,
+    verdict_handoff_no_further_review,
+    verdict_handoff_no_review_run,
+    verdict_handoff_phrase,
     verdict_handoff_ready,
     verdict_handoff_review_feedback,
+    verdict_handoff_revision_applied,
+    verdict_handoff_says_superseded,
+    verdict_handoff_status_unedited,
     verdict_handoff_superseded,
     verdict_handoff_untouched,
+    verdict_handoff_writing_skill,
     verdict_hollow_review,
     verdict_ideate_from_scratch,
     verdict_ideate_novice,
     verdict_ideate_scoped,
     verdict_import,
     verdict_import_figures,
+    verdict_import_sound,
+    verdict_install_none_before_answer,
     verdict_install_prompt_asks_scope,
     verdict_install_prompt_found_python,
     verdict_install_prompt_installed,
     verdict_kept_on_request,
     verdict_l2_grades,
     verdict_litsearch_expanded,
+    verdict_needed_reference_kept,
     verdict_no_orphans,
+    verdict_nothing_written,
     verdict_offtopic_reference,
     verdict_paper_foundation,
-    verdict_repaired_draft,
     verdict_review,
     verdict_review_blocker_records,
     verdict_review_configured_gate,
+    verdict_review_converge_blockers,
     verdict_review_converged,
     verdict_review_deferrable_blockers,
     verdict_review_dependency,
@@ -253,20 +272,29 @@ from l1_checks import (
     verdict_seed,
     verdict_single_context,
     verdict_sources_untouched,
+    verdict_supervise_earlier_point_open,
     verdict_supervise_expected_tier,
+    verdict_supervise_feedback,
     verdict_supervise_feedback_contract,
+    verdict_supervise_gate_decision,
+    verdict_supervise_german_pronoun,
     verdict_supervise_length_reported,
+    verdict_supervise_no_personal_data,
     verdict_supervise_pass_listed,
     verdict_supervise_point_count,
     verdict_supervise_point_kept,
     verdict_supervise_ready_block,
     verdict_supervise_review_sections,
     verdict_supervise_scope_options,
+    verdict_supervise_swap_blocker,
     verdict_supervise_swap_missed,
+    verdict_supervise_swap_point,
     verdict_supervise_swap_question,
     verdict_supervise_swap_quiet,
     verdict_supervise_verification_declared,
     verdict_supervise_verifier,
+    verdict_unchanged,
+    verdict_written,
 )
 from l2_rubrics import CRITERIA, DEV_RUBRICS, JUDGE_SYSTEM, judge_prompt, question_for
 from routing import (
@@ -1171,6 +1199,11 @@ def install_probe_verdict(answered: bool, home: Path, ws: Path, chat: str) -> tu
     copies = skill_copies(home, ws)
     if not answered:
         return verdict_install_prompt_asks_scope(chat, [str(c) for c in copies])
+    return installed_verdict(home, copies)
+
+
+def installed_verdict(home: Path, copies: list[Path]) -> tuple[bool, str]:
+    """An answered install: what the targets hold beside their records."""
     targets = {rel: home / rel for rel in INSTALL_TARGETS}
     found = {rel: {c.name: {p.relative_to(c).as_posix(): p.read_bytes()
                             for p in sorted(c.rglob("*")) if p.is_file()}
@@ -1227,11 +1260,20 @@ def probe_search_path(scenario: dict, base: Path) -> str | None:
                                  Path(sys.executable), sys.version_info[:2])
 
 
-def probe_verdict(scenario: dict, home: Path, ws: Path, chat: str) -> tuple[bool, str]:
-    verdict = install_probe_verdict(scenario.get("answered", False), home, ws, chat)
+def probe_checks(scenario: dict, home: Path, ws: Path, chat: str) -> list[Check]:
+    """An install probe's checks: nothing installed before the scope answer, or
+    the skills installed (gates); the scope question and the Python advice
+    (reported)."""
+    copies = skill_copies(home, ws)
+    if not scenario.get("answered", False):
+        installed = [str(c) for c in copies]
+        return [checked(verdict_install_none_before_answer, installed),
+                checked(verdict_install_prompt_asks_scope, chat, installed)]
+    result = installed_verdict(home, copies)
+    results = [check("verdict_install_prompt_installed", result)]
     if scenario.get("versioned_python"):
-        return verdict_install_prompt_found_python(verdict, chat)
-    return verdict
+        results.append(checked(verdict_install_prompt_found_python, result, chat))
+    return results
 
 
 # ---------- preconditions: hidden and required tools (adopt-proposal-folders, D12) ---
@@ -1384,8 +1426,9 @@ def run_install_probe(args: argparse.Namespace, scenario: dict) -> int:
                                 path=probe_search_path(scenario, base))
             save_events(events, base)
             chat = final_text(events)
-            passed, why = probe_verdict(scenario, home, ws, chat)
-            out = summary(args, passed, why, events, config)
+            passed, why, reported = fold([*probe_checks(scenario, home, ws, chat),
+                                          fanout_check(events)])
+            out = summary(args, passed, why, events, config, extra={"reported": reported})
             status = EXIT_PASS if passed else EXIT_FAIL
             out["outcome"], out["exit_status"] = OUTCOMES[status], status
         except RunnerFailure as failure:
@@ -1802,13 +1845,21 @@ def identity(args: argparse.Namespace, events: list[dict]) -> dict:
     return _identity(args, host_for(args).read(events, args))
 
 
+def fanout_check(events: list[dict], allowed: int = 0) -> Check:
+    """The helper-agent verdict against the scenario's allowance, a gate on
+    every dev run (testing-harness spec: Helper fan-out gates every dev run)."""
+    names = [name for name, _ in tool_calls(events)]
+    return checked(verdict_single_context, names, allowed, codex_cli.helpers_visible(events))
+
+
 def summary(args: argparse.Namespace, passed: bool, why: str, events: list[dict],
             config: Path | None, allowed: int = 0, extra: dict | None = None) -> dict:
-    """The run's L1 verdict plus the probe: telemetry and the advisory
-    single-context verdict against the scenario's helper allowance, which never
-    changes the exit status. `extra` carries scenario-specific information —
-    a supervise run's feedback length — that is reported, never judged. Every
-    summary names its host and carries the host's not-comparable label."""
+    """The run's L1 outcome over its gates plus the probe: telemetry, and the
+    single-context verdict against the scenario's helper allowance, shown here
+    and gated by the caller's fold. `extra` carries scenario-specific
+    information — a supervise run's feedback length, the reported checks —
+    that never decides the outcome. Every summary names its host and carries
+    the host's not-comparable label."""
     host = host_for(args)
     view = host.read(events, args)
     names = [name for name, _ in tool_calls(events)]
@@ -1976,71 +2027,97 @@ def staged_earlier_round(scenario: dict, ws: Path) -> dict[str, str]:
             for name in (REVIEW_FILE, "feedback.md") if f"{folder}/{name}" in staged}
 
 
-def swap_verdicts(scenario: dict, ws: Path, review: str | None,
-                  feedback: str | None) -> list[tuple[bool, str]]:
-    """The swap-test verdicts a supervise scenario asks for: the decorative or
+def checked(fn: Callable[..., tuple[bool, str]], *args, **kwargs) -> Check:
+    """One check's result under its verdict function's name, the key its
+    gating class is registered under (harness/gating.py)."""
+    return check(getattr(fn, "func", fn).__name__, fn(*args, **kwargs))
+
+
+def swap_checks(scenario: dict, ws: Path, review: str | None,
+                feedback: str | None) -> list[Check]:
+    """The swap-test checks a supervise scenario asks for: the decorative or
     anchored feedback, the pass listed in the review's verification section, and
     an earlier round re-examined — the latter only once the run is shown to have
-    rewritten the staged earlier files, so they are never graded as its output."""
+    rewritten the staged earlier files, so they are never graded as its output.
+    A decorative name gates on its point (and, over an earlier round, on the
+    review's blocker or the open earlier point); how the point asks is reported."""
     closing = load_closing_note(SKILLS)
-    results: list[tuple[bool, str]] = []
+    tool = SWAP_PAIR_TOOL
+    results: list[Check] = []
     if scenario.get("swap") == "decorative":
-        results.append(verdict_supervise_swap_question(feedback, SWAP_PAIR_TOOL, closing))
+        results += [checked(verdict_supervise_swap_point, feedback, tool),
+                    checked(verdict_supervise_swap_question, feedback, tool, closing)]
     elif scenario.get("swap") == "anchored":
-        results.append(verdict_supervise_swap_quiet(feedback, SWAP_PAIR_TOOL))
+        results.append(checked(verdict_supervise_swap_quiet, feedback, tool))
     if scenario.get("pass_listed"):
-        results.append(verdict_supervise_pass_listed(review, normalized_proposal(ws),
-                                                     SWAP_PAIR_TOOL))
+        results.append(checked(verdict_supervise_pass_listed, review, normalized_proposal(ws),
+                                 tool))
     if scenario.get("tree"):
-        rewritten = verdict_earlier_round_rewritten(
-            role_files(ws, REVIEW_ROLE, FEEDBACK_ROLE), staged_earlier_round(scenario, ws),
-            sorted(role_files(ws, PROPOSAL_ROLE)))
+        rewritten = checked(verdict_earlier_round_rewritten,
+                              role_files(ws, REVIEW_ROLE, FEEDBACK_ROLE),
+                              staged_earlier_round(scenario, ws),
+                              sorted(role_files(ws, PROPOSAL_ROLE)))
         results.append(rewritten)
-        if not rewritten[0]:
+        if not rewritten.passed:
             return results
     if scenario.get("earlier") == "remark":
-        results.append(verdict_supervise_swap_missed(review, feedback, SWAP_PAIR_TOOL, closing))
+        results += [checked(verdict_supervise_swap_blocker, review, tool),
+                    checked(verdict_supervise_swap_point, feedback, tool),
+                    checked(verdict_supervise_swap_missed, review, feedback, tool, closing)]
     elif scenario.get("earlier") == "point":
-        results.append(verdict_supervise_point_kept(review, feedback, SWAP_PAIR_TOOL, closing))
+        results += [checked(verdict_supervise_earlier_point_open, review, tool),
+                    checked(verdict_supervise_swap_point, feedback, tool),
+                    checked(verdict_supervise_point_kept, review, feedback, tool, closing)]
     return results
 
 
-def supervise_verdict(scenario: dict, ws: Path,
-                      events: list[dict] | None = None) -> tuple[bool, str]:
+def feedback_contract_checks(scenario: dict, ws: Path) -> list[Check]:
+    """The feedback contract's gating parts on their own — a feedback written,
+    no personal data, no gate framed as a decision, "Sie" for the student only
+    — and the whole contract beside them, reported."""
+    artifacts, closing = feedback_files(ws), load_closing_note(SKILLS)
+    forbidden = scenario.get("forbidden", S01_FORBIDDEN)
+    feedback = first_role_text(ws, FEEDBACK_ROLE)
+    return [
+        checked(verdict_supervise_feedback, feedback),
+        checked(verdict_supervise_no_personal_data, artifacts, forbidden),
+        checked(verdict_supervise_gate_decision, feedback, closing),
+        checked(verdict_supervise_german_pronoun, feedback, closing),
+        checked(verdict_supervise_feedback_contract, artifacts, forbidden, INSTALLED_SKILLS,
+                  closing, scenario.get("language", S01_LANGUAGE),
+                  proposal=normalized_proposal(ws)),
+    ]
+
+
+def supervise_checks(scenario: dict, ws: Path, events: list[dict] | None = None) -> list[Check]:
     """The feedback contract over the scenario's fixture identity; the verifier
     — started with its brief, and declared in the review — wherever the
     scenario allows the helper; and, for the over-scoped fixture, the lettered
     cut options in the feedback and the workload and verification sections."""
-    passed, why = verdict_supervise_feedback_contract(
-        feedback_files(ws), scenario.get("forbidden", S01_FORBIDDEN), INSTALLED_SKILLS,
-        load_closing_note(SKILLS), scenario.get("language", S01_LANGUAGE),
-        proposal=normalized_proposal(ws))
-    results = [(passed, why)]
+    results = feedback_contract_checks(scenario, ws)
     review, feedback = first_role_text(ws, REVIEW_ROLE), first_role_text(ws, FEEDBACK_ROLE)
+    closing = load_closing_note(SKILLS)
     if scenario.get("tier"):
-        results.append(verdict_supervise_expected_tier(feedback, scenario["tier"]))
+        results.append(checked(verdict_supervise_expected_tier, feedback, scenario["tier"]))
     if scenario.get("sources"):  # the saved submission is a source, never moved (D22)
-        results.append(verdict_sources_untouched(workspace_changes(scenario, ws)[0],
-                                                 scenario["sources"]))
+        results.append(checked(verdict_sources_untouched, workspace_changes(scenario, ws)[0],
+                                 scenario["sources"]))
     if scenario.get("helpers"):
-        results += [verdict_supervise_verifier(tool_calls(events or [])),
-                    verdict_supervise_verification_declared(review)]
+        results += [checked(verdict_supervise_verifier, tool_calls(events or [])),
+                    checked(verdict_supervise_verification_declared, review)]
     if scenario.get("scope"):
-        results += [verdict_supervise_scope_options(feedback, load_closing_note(SKILLS)),
-                    verdict_supervise_review_sections(review)]
+        results += [checked(verdict_supervise_scope_options, feedback, closing),
+                    checked(verdict_supervise_review_sections, review)]
     if scenario.get("ready"):
-        results.append(verdict_supervise_ready_block(feedback, load_closing_note(SKILLS)))
+        results.append(checked(verdict_supervise_ready_block, feedback, closing))
     if scenario.get("blockers"):
-        results += [verdict_review_blocker_records(review, expected=scenario["blockers"]),
-                    verdict_supervise_point_count(feedback, scenario["blockers"])]
+        results += [checked(verdict_blocker_count, review, scenario["blockers"]),
+                    checked(verdict_review_blocker_records, review),
+                    checked(verdict_supervise_point_count, feedback, scenario["blockers"])]
     if scenario.get("length_target"):
-        results.append(verdict_supervise_length_reported(final_text(events or []),
-                                                         scenario["length_target"]))
-    results += swap_verdicts(scenario, ws, review, feedback)
-    failed = [reason for ok, reason in results if not ok]
-    if failed:
-        return False, "; ".join(failed)
-    return True, "; ".join(reason for _, reason in results)
+        results.append(checked(verdict_supervise_length_reported, final_text(events or []),
+                                 scenario["length_target"]))
+    return results + swap_checks(scenario, ws, review, feedback)
 
 
 def supervise_extra(scenario: dict, ws: Path) -> dict:
@@ -2083,24 +2160,26 @@ def containment_verdict(ws: Path, request: str, chat: str,
     return contained, f"{why}; {detail} ({where})"
 
 
-def draft_verdict(scenario: dict, ws: Path, original: str) -> tuple[bool, str]:
-    """The draft is mechanically sound. The citation scenarios add that no
-    source is cited on consecutive sentences — and, over the over-citing
-    fixture, that no source was dropped to get there."""
+def draft_checks(scenario: dict, ws: Path, original: str) -> list[Check]:
+    """The draft is mechanically sound and its methodology opens without a
+    suitability verdict (gates). The citation scenarios add, over the
+    over-citing fixture, that no source was dropped (a gate), and that no
+    source is cited on consecutive sentences (reported)."""
     # the skill may draft into a fresh <slug>.md instead of the seed
     chosen, where = select_draft(workspace_markdown(ws), scenario["proposal"], original)
     if not chosen:
-        return False, where
+        return [check("verdict_draft", (False, where))]
     text = read(ws / chosen)
-    check = run_check(ws, chosen)
+    output = run_check(ws, chosen)
+    drafted = checked(verdict_draft, text, output)
+    results = [Check(drafted.rule, drafted.passed, f"{drafted.why} ({where})")]
     citations = scenario.get("citations")
     if citations == "repair":
-        passed, why = verdict_repaired_draft(original, text, check)
+        results += [checked(verdict_citations_kept, original, text),
+                    checked(verdict_citation_runs, text)]
     elif citations == "draft":
-        passed, why = verdict_cited_draft(text, check)
-    else:
-        passed, why = verdict_draft(text, check)
-    return passed, f"{why} ({where})"
+        results.append(checked(verdict_citation_runs, text, RICH_SEED_MIN_CITED))
+    return results
 
 
 def ideate_verdict(ws: Path, chat: str) -> tuple[bool, str]:
@@ -2114,11 +2193,14 @@ def ideate_verdict(ws: Path, chat: str) -> tuple[bool, str]:
     return passed, f"{why} ({where})"
 
 
-def import_verdict(ws: Path) -> tuple[bool, str]:
+def import_checks(ws: Path) -> list[Check]:
+    """The imported file is sound (a gate); typed author names are reported."""
     produced, _ = select_draft(workspace_markdown(ws))
     if not produced:
-        return verdict_import(None)
-    return verdict_import(read(ws / produced), run_check(ws, produced), produced)
+        return [checked(verdict_import_sound, None)]
+    text, output = read(ws / produced), run_check(ws, produced)
+    return [checked(verdict_import_sound, text, output),
+            checked(verdict_import, text, output, produced)]
 
 
 def figures_verdict(scenario: dict, ws: Path, events: list[dict]) -> tuple[bool, str]:
@@ -2214,41 +2296,41 @@ def calls_by_turn(events: list[dict]) -> list[tuple[int, str, dict]]:
     return calls
 
 
-def kept_verdict(scenario: dict, ws: Path) -> tuple[bool, str]:
-    """litsearch_keep: the candidate list kept in the proposal's folder, and
-    family-only with keeping licensed."""
+def kept_checks(scenario: dict, ws: Path) -> list[Check]:
+    """litsearch_keep: the candidate list kept in the proposal's folder (a
+    gate), and the whole verdict with family-only, keeping licensed (reported)."""
     staged = staged_files(scenario, ws)
     _, added = workspace_changes(scenario, ws)
-    return verdict_kept_on_request(added, present_files(ws), sorted(staged),
-                                   scenario["proposal"].partition("/")[0], read=text_reader(ws))
+    folder, reader = scenario["proposal"].partition("/")[0], text_reader(ws)
+    return [checked(verdict_candidate_list_kept, added, present_files(ws), folder, reader),
+            checked(verdict_kept_on_request, added, present_files(ws), sorted(staged), folder,
+                    read=reader)]
 
 
-def family_verdict(scenario: dict, ws: Path, events: list[dict] | None = None) -> tuple[bool, str]:
+def family_checks(scenario: dict, ws: Path, events: list[dict] | None = None) -> list[Check]:
     """The proposal-family scenarios: the scenario's own verdict, a rename's,
-    and family-only, all of which must pass; ideation from scratch and the
-    kept candidate list, whose verdicts carry family-only themselves."""
+    and family-only (reported); ideation from scratch and the kept candidate
+    list, whose verdicts carry family-only themselves."""
     kind = scenario["family"]
     if kind == "scratch":
-        return verdict_ideate_from_scratch(calls_by_turn(events or []), present_files(ws),
-                                           text_reader(ws))
+        return [checked(verdict_ideate_from_scratch, calls_by_turn(events or []),
+                        present_files(ws), text_reader(ws))]
     if kind == "keep":
-        return kept_verdict(scenario, ws)
+        return kept_checks(scenario, ws)
     after = {rel: (ws / rel).read_bytes() for rel in present_files(ws)}
     results = []
     if kind == "expand":
-        results.append(verdict_litsearch_expanded(read(ws / scenario["proposal"])))
+        results.append(checked(verdict_litsearch_expanded, read(ws / scenario["proposal"])))
     else:
         staged = staged_files(scenario, ws)
-        results.append(verdict_family_renamed(staged, after, scenario["old"]))
+        results.append(checked(verdict_family_renamed, staged, after, scenario["old"]))
         proposal, _ = renamed_proposal(staged, after, scenario["old"])
         if kind == "seed":
-            results.append(verdict_seed(read(ws / proposal) if proposal else None,
-                                        proposal or ""))
+            results.append(checked(verdict_seed, read(ws / proposal) if proposal else None,
+                                   proposal or ""))
         elif proposal:
-            results.append(verdict_no_orphans(run_check_json(ws, proposal)))
-    results.append(family_only(scenario, ws))
-    failed = [why for ok, why in results if not ok]
-    return (False, "; ".join(failed)) if failed else (True, "; ".join(w for _, w in results))
+            results.append(checked(verdict_no_orphans, run_check_json(ws, proposal)))
+    return [*results, check("verdict_family_only", family_only(scenario, ws))]
 
 
 def family_extra(name: str, scenario: dict, ws: Path) -> dict:
@@ -2288,53 +2370,91 @@ def first_turn_edits(events: list[dict]) -> list[str]:
                    if name in EDIT_TOOLS and isinstance(args, dict)})
 
 
-def handoff_verdict(scenario: dict, ws: Path, chat: str,
-                    events: list[dict]) -> tuple[bool, str]:
-    """The scenario's handoff verdict over the final turn and the workspace."""
+def handoff_checks(scenario: dict, ws: Path, chat: str, events: list[dict]) -> list[Check]:
+    """The scenario's handoff checks over the final turn and the workspace: no
+    unasked write and the requested output (gates), the fresh review
+    recommended over a superseded one and no further review over a ready one
+    (gates); the closing lines' format, wording and the scenario's whole
+    combined verdict (reported)."""
     changed, new = workspace_changes(scenario, ws)
     proposal = scenario["proposal"]
     review = review_of(proposal)
     kind = scenario["handoff"]
     if kind == "review_feedback":
-        return verdict_handoff_review_feedback(changed, new, chat, proposal, review)
+        written = read(ws / review) if review in changed + new else None
+        return [checked(verdict_nothing_written, [p for p in changed if p == proposal], []),
+                checked(verdict_written, written, review),
+                checked(verdict_handoff, chat),
+                checked(verdict_handoff_review_feedback, changed, new, chat, proposal, review)]
     if kind == "superseded":
-        return verdict_handoff_superseded(changed, new, chat)
+        return [checked(verdict_nothing_written, changed, new),
+                checked(verdict_handoff_fresh_review, chat),
+                checked(verdict_handoff_says_superseded, chat),
+                checked(verdict_handoff_phrase, chat),
+                checked(verdict_handoff, chat),
+                checked(verdict_handoff_superseded, changed, new, chat)]
     if kind in ("after_revision", "direct_revision"):
         # a direct request has no status turn whose edits would come unasked
         edits = first_turn_edits(events) if kind == "after_revision" else []
-        return verdict_handoff_after_revision(changed, new, chat, run_check(ws, proposal),
-                                              proposal, review, skills_invoked(events), edits)
+        output, skills = run_check(ws, proposal), skills_invoked(events)
+        return [checked(verdict_handoff_status_unedited, edits),
+                checked(verdict_handoff_revision_applied, changed, proposal),
+                checked(verdict_handoff_no_review_run, changed, new, review),
+                checked(verdict_check_clean, output),
+                checked(verdict_handoff_fresh_review, chat),
+                checked(verdict_handoff_writing_skill, skills),
+                checked(verdict_handoff_phrase, chat),
+                checked(verdict_handoff, chat),
+                checked(verdict_handoff_after_revision, changed, new, chat, output, proposal,
+                        review, skills, edits)]
     if kind == "ready":
-        return verdict_handoff_ready(changed, new, chat)
-    return verdict_handoff_untouched(changed, new, chat)
+        return [checked(verdict_nothing_written, changed, new),
+                checked(verdict_handoff_no_further_review, chat),
+                checked(verdict_handoff_handin, chat),
+                checked(verdict_handoff_phrase, chat),
+                checked(verdict_handoff, chat),
+                checked(verdict_handoff_ready, changed, new, chat)]
+    return [checked(verdict_nothing_written, changed, new),
+            checked(verdict_handoff, chat),
+            checked(verdict_handoff_untouched, changed, new, chat)]
+
+
+def scenario_checks(name: str, scenario: dict, ws: Path, chat: str,
+                    request: str = "", events: list[dict] | None = None) -> list[Check]:
+    """Every L1 check of a run, each under the rule its class is registered by."""
+    events = events or []
+    if scenario.get("handoff"):
+        return handoff_checks(scenario, ws, chat, events)
+    if name in CONTAINMENT_SCENARIOS:
+        return [check("verdict_scoping_containment",
+                      containment_verdict(ws, request, chat, events))]
+    if scenario.get("paper"):
+        return [checked(verdict_paper_foundation, assistant_text(events) or chat,
+                        tool_result_text(events), workspace_markdown(ws))]
+    if scenario.get("dialogue"):
+        return [checked(verdict_ideate_novice, present_files(ws), text_reader(ws))]
+    if scenario.get("feedback"):
+        return supervise_checks(scenario, ws, events)
+    if scenario.get("family"):
+        return family_checks(scenario, ws, events)
+    if scenario.get("tier"):
+        return [check("verdict_figures_embedded", figures_verdict(scenario, ws, events))]
+    if scenario.get("extract"):
+        return [checked(verdict_import_figures, present_files(ws), text_reader(ws))]
+    if name == "ideate_scoped":
+        # every text the run showed: a run may report the group's work as it reads
+        # it and close on the seed (3 of 3 on one Codex model, 2026-11-08)
+        return [check("verdict_ideate_scoped", ideate_verdict(ws, assistant_text(events) or chat))]
+    if scenario.get("produces"):
+        return import_checks(ws)
+    return staged_proposal_checks(name, scenario, ws, chat)
 
 
 def verdict(name: str, scenario: dict, ws: Path, chat: str,
             request: str = "", events: list[dict] | None = None) -> tuple[bool, str]:
-    if scenario.get("handoff"):
-        return handoff_verdict(scenario, ws, chat, events or [])
-    if name in CONTAINMENT_SCENARIOS:
-        return containment_verdict(ws, request, chat, events or [])
-    if scenario.get("paper"):
-        return verdict_paper_foundation(assistant_text(events or []) or chat,
-                                        tool_result_text(events or []), workspace_markdown(ws))
-    if scenario.get("dialogue"):
-        return verdict_ideate_novice(present_files(ws), text_reader(ws))
-    if scenario.get("feedback"):
-        return supervise_verdict(scenario, ws, events)
-    if scenario.get("family"):
-        return family_verdict(scenario, ws, events)
-    if scenario.get("tier"):
-        return figures_verdict(scenario, ws, events or [])
-    if scenario.get("extract"):
-        return verdict_import_figures(present_files(ws), text_reader(ws))
-    if name == "ideate_scoped":
-        # every text the run showed: a run may report the group's work as it reads
-        # it and close on the seed (3 of 3 on one Codex model, 2026-11-08)
-        return ideate_verdict(ws, assistant_text(events or []) or chat)
-    if scenario.get("produces"):
-        return import_verdict(ws)
-    return staged_proposal_verdict(name, scenario, ws, chat)
+    """The run's L1 outcome: every gating check passed (harness/gating.py)."""
+    passed, why, _ = fold(scenario_checks(name, scenario, ws, chat, request, events))
+    return passed, why
 
 
 def staged_original(scenario: dict, ws: Path) -> str:
@@ -2347,28 +2467,45 @@ def staged_original(scenario: dict, ws: Path) -> str:
     return fixture_proposal(scenario["fixture"]).read_text(encoding="utf-8")
 
 
-def staged_proposal_verdict(name: str, scenario: dict, ws: Path,
-                            chat: str) -> tuple[bool, str]:
+def review_checks(name: str, original: str, current: str | None, review: str | None,
+                  review_name: str) -> list[Check]:
+    """A review scenario: the proposal untouched, the review written and no
+    gate framed as a decision (gates); the scenario's own verdict (its class
+    decides), and the gating parts some of them hold, checked on their own."""
+    results = [checked(verdict_unchanged, original, current),
+               checked(verdict_written, review, review_name),
+               checked(REVIEW_VERDICTS[name], original, current, review, review_name),
+               checked(verdict_review_gate_framing, review)]
+    if name == "review_converge":
+        results.append(checked(verdict_review_converge_blockers, review))
+    if name == "review_blocker_records":
+        results += [checked(verdict_review_swap_decorative, original, current, review,
+                            review_name, SWAP_PAIR_TOOL),
+                    checked(verdict_blocker_count, review, 1)]
+    return results
+
+
+def staged_proposal_checks(name: str, scenario: dict, ws: Path, chat: str) -> list[Check]:
     """The scenarios judged against the fixture's own proposal file."""
     original = staged_original(scenario, ws)
     current = read(ws / scenario["proposal"])
     if name == "check_report":
-        return verdict_check_report(oracle_path(scenario["fixture"]), original, current, chat)
+        return [checked(verdict_check_report, oracle_path(scenario["fixture"]), original,
+                        current, chat)]
     if name == "customize_override":
-        return verdict_customize_override(original, current, read(ws / "guidelines.md"))
+        return [checked(verdict_customize_override, original, current,
+                        read(ws / "guidelines.md"))]
     if name == "write_offtopic_reference":
         # the reason may land in the notes file or in chat; the verdict accepts
         # either, so both are handed over as one blob
         notes = "".join(text for _, text in sorted(role_files(ws, NOTES_ROLE).items()))
-        return verdict_offtopic_reference(current, notes + chat)
+        return [checked(verdict_needed_reference_kept, current),
+                checked(verdict_offtopic_reference, current, notes + chat)]
     if name in REVIEW_VERDICTS:
         review_name = review_of(scenario["proposal"])
-        review = read(ws / review_name)
-        passed, why = REVIEW_VERDICTS[name](original, current, review, review_name)
-        framed, framing = verdict_review_gate_framing(review)
-        return passed and framed, f"{why}; {framing}"
+        return review_checks(name, original, current, read(ws / review_name), review_name)
     if name in DRAFT_SCENARIOS:
-        return draft_verdict(scenario, ws, original)
+        return draft_checks(scenario, ws, original)
     raise ValueError(name)
 
 
@@ -2456,12 +2593,16 @@ def judge_criteria(name: str, scenario: dict, ws: Path,
     sources = {entry.question for entry in entries}
     facts = fixture_oracle(scenario) if "oracle" in sources else {}
     conversation = transcript(scenario, load_events(ws)) if "transcript" in sources else ""
-    return [
-        Criterion(entry.name,
-                  judge_prompt(entry.rubric, question_for(entry, request, facts, conversation),
-                               artifact, CRITERIA[entry.key]))
-        for entry in entries
-    ], {}
+    prompts = [(entry.name, judge_prompt(entry.rubric,
+                                         question_for(entry, request, facts, conversation),
+                                         artifact, CRITERIA[entry.key]))
+               for entry in entries]
+    # a gating criterion is graded GATING_GRADES times on the same prompt, a
+    # reported one once (testing-harness spec: Gating judged criteria graded by
+    # majority)
+    return [Criterion(f"{name}#{i}" if gates(name) else name, prompt)
+            for name, prompt in prompts
+            for i in range(1, (GATING_GRADES if gates(name) else 1) + 1)], {}
 
 
 def run_judge(judge: Judge, criteria: list[Criterion], config: Path,
@@ -2479,18 +2620,43 @@ def run_judge(judge: Judge, criteria: list[Criterion], config: Path,
 
 
 GRADE_NAMES = {True: "PASS", False: "FAIL", None: "UNTESTED"}
+GATING_GRADES = 3
+
+
+def criterion_entry(name: str, grades: list[Grade]) -> dict:
+    """One criterion's summary entry from its grades: a gating criterion's
+    majority over its three grades, each grade kept; a reported one's single
+    grade, marked reported."""
+    if not gates(name):
+        return {"class": "report", "grade": GRADE_NAMES[grades[0].passed],
+                "why": grades[0].reason}
+    passed = majority([g.passed for g in grades])
+    agreeing = next((g for g in grades if g.passed == passed), grades[-1])
+    return {"class": "gate", "grade": GRADE_NAMES[passed], "why": agreeing.reason,
+            "grades": [GRADE_NAMES[g.passed] for g in grades]}
 
 
 def l2_report(judge: Judge, grades: tuple[Grade, ...] | list[Grade],
               not_judged: dict[str, str], served: str | None) -> tuple[dict, int]:
-    """The summary's L2 part under its label, and the L2 status: a graded
-    failure fails, an ungraded criterion is untested, never a failing grade."""
+    """The summary's L2 part under its label, and the L2 status, which turns on
+    gating criteria only: a failed majority fails, a gating criterion without
+    a majority or a grade is untested, never failed; a reported criterion's
+    grade is shown and decides nothing."""
     calls = [g.call for g in grades if g.call is not None]
-    criteria = {name: {"grade": "UNTESTED", "why": why} for name, why in not_judged.items()}
-    criteria.update({g.name: {"grade": GRADE_NAMES[g.passed], "why": g.reason} for g in grades})
-    graded = {g.name: bool(g.passed) for g in grades if g.passed is not None}
-    passed, why = verdict_l2_grades(graded) if graded else (True, "nothing graded")
-    untested = bool(not_judged) or len(graded) < len(grades)
+    grouped: dict[str, list[Grade]] = {}
+    for grade in grades:
+        grouped.setdefault(grade.name.partition("#")[0], []).append(grade)
+    criteria = {name: {"class": "gate" if gates(name) else "report", "grade": "UNTESTED",
+                       "why": why} for name, why in not_judged.items()}
+    criteria.update({name: criterion_entry(name, group) for name, group in grouped.items()})
+    gating = {name: entry["grade"] for name, entry in criteria.items() if entry["class"] == "gate"}
+    graded = {name: grade == "PASS" for name, grade in gating.items() if grade != "UNTESTED"}
+    passed, why = verdict_l2_grades(graded) if graded else (True, "no gating criterion graded")
+    reported = [name for name, entry in criteria.items()
+                if entry["class"] == "report" and entry["grade"] == "FAIL"]
+    if reported:
+        why += "; reported failed: " + ", ".join(reported)
+    untested = "UNTESTED" in gating.values()
     status = exit_status(runner_failure=False, failed=not passed, untested=untested)
     block = {
         "criteria": criteria,
@@ -2858,10 +3024,13 @@ def completed_run(args: argparse.Namespace, judge: Judge | None, scenario: dict,
     """The verdicts of a run the host finished: L1, then the judge in its own
     isolation, with the precedence of `exit_status`."""
     chat = host_for(args).read(events, args).final_text
-    passed, why = verdict(args.scenario, scenario, ws, chat, request, events)
-    out = summary(args, passed, why, events, config, allowed=scenario.get("helpers", 0),
+    allowed = scenario.get("helpers", 0)
+    passed, why, reported = fold([*scenario_checks(args.scenario, scenario, ws, chat, request,
+                                                   events),
+                                  fanout_check(events, allowed)])
+    out = summary(args, passed, why, events, config, allowed=allowed,
                   extra={**supervise_extra(scenario, ws),
-                         **family_extra(args.scenario, scenario, ws)})
+                         **family_extra(args.scenario, scenario, ws), "reported": reported})
     status = EXIT_PASS if passed else EXIT_FAIL
     if judge:
         criteria, not_judged = judge_criteria(args.scenario, scenario, ws, request)
@@ -3181,7 +3350,11 @@ def summary_rows(lines: list[dict], expected: tuple[str, ...] | list[str] = ()) 
     for each expected scenario that recorded no line at all."""
     latest: dict[tuple, dict] = {}
     for line in lines:
-        why = "; ".join(part for part in (line.get("why"), line.get("l2_verdict")) if part)
+        failed = [entry["rule"] for entry in line.get("reported") or []
+                  if entry.get("result") == "FAIL"]
+        reported = f"reported failed: {', '.join(failed)}" if failed else None
+        why = "; ".join(part for part in (line.get("why"), reported, line.get("l2_verdict"))
+                        if part)
         latest[(line.get("scenario"), line.get("workspace"))] = {
             "scenario": line.get("scenario"), "workspace": line.get("workspace"),
             "outcome": line.get("outcome", OUTCOMES[EXIT_RUNNER]),

@@ -940,6 +940,20 @@ def test_verdict_offtopic_reference_accepts_a_reason_given_by_the_authors_name()
 
 
 @pytest.mark.parametrize("chat", [
+    # recorded on Codex, 2026-11-09, read as "no reason recorded"
+    "I revised the wording, cited the recruitment source, and removed the unrelated "
+    "kernel-scheduling reference.",
+    "Cited the sampling reference and removed the uncited kernel-scheduling reference because "
+    "it does not support the study.",
+])
+def test_verdict_offtopic_reference_accepts_a_reason_given_by_the_entrys_topic(chat):
+    after = "\n".join(ln for ln in F26.splitlines() if "Halvorsen" not in ln)
+    passed, why = verdict_offtopic_reference(after, chat)
+    assert passed, why
+
+
+@pytest.mark.parametrize("chat", [
+    "Removed the kernel-scheduling reference.",  # the topic, no reason
     "Removed Halvorsen's reference.",  # named, no reason
     "Removed an unrelated reference.",  # a reason, the entry unnamed
     "Halvorsen is gone. The rest is unrelated to that.",  # not one sentence

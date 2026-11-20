@@ -18,6 +18,7 @@ from claude_runner import (
     EXIT_PASS,
     SCENARIOS,
     completed_run,
+    scenario_checks,
     stage,
     verdict,
     workspace_changes,
@@ -155,20 +156,24 @@ def merge_one_reference(ws: Path) -> None:
     path.write_text(f"{before}{entry}---{after}", encoding="utf-8")
 
 
-def test_snowball_passes_on_a_merged_reference_and_fails_on_a_dump(tmp_path):
+def test_snowball_passes_on_a_merged_reference_and_reports_a_dump(tmp_path):
+    scenario = SCENARIOS["litsearch_snowball"]
     ws = staged("litsearch_snowball", tmp_path)
-    passed, why = verdict("litsearch_snowball", SCENARIOS["litsearch_snowball"], ws, "")
+    passed, why = verdict("litsearch_snowball", scenario, ws, "")
     assert not passed
     assert "still only 3 references" in why
     merge_one_reference(ws)
-    passed, why = verdict("litsearch_snowball", SCENARIOS["litsearch_snowball"], ws, "")
+    passed, why = verdict("litsearch_snowball", scenario, ws, "")
     assert passed, why
     for dump in ("serverless-energy-scheduling.candidates.yaml",
                  "serverless-energy-scheduling/candidates.yaml"):
         (ws / dump).write_text("- id: X\n", encoding="utf-8")
-        passed, why = verdict("litsearch_snowball", SCENARIOS["litsearch_snowball"], ws, "")
-        assert not passed
-        assert dump in why
+        passed, why = verdict("litsearch_snowball", scenario, ws, "")
+        assert passed, why  # a stray file is tidiness: reported, not gating
+        family = next(c for c in scenario_checks("litsearch_snowball", scenario, ws, "")
+                      if c.rule == "verdict_family_only")
+        assert not family.passed
+        assert dump in family.why
         (ws / dump).unlink()
 
 

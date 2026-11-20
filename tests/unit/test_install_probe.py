@@ -339,7 +339,8 @@ def test_the_answered_variant_appends_the_answer(probe, tmp_path):
 
 @pytest.mark.parametrize(("scenario", "stdout", "timed_out", "status"), [
     ("install_prompt", host_stdout(ASKED), False, EXIT_PASS),
-    ("install_prompt", host_stdout("Installed everything for you."), False, EXIT_FAIL),
+    # the scope question is reported; with nothing installed, no gate fails
+    ("install_prompt", host_stdout("Installed everything for you."), False, EXIT_PASS),
     # nothing landed in the probe home, so the answered verdict fails
     ("install_prompt_answered", host_stdout("Installed."), False, EXIT_FAIL),
     ("install_prompt", host_stdout(ASKED, overage=True), False, EXIT_UNTESTED),
@@ -387,7 +388,7 @@ def test_a_crash_is_a_runner_failure_with_its_line(probe, monkeypatch, tmp_path,
     def crash(*_args):
         raise RuntimeError("verdict crashed")
 
-    monkeypatch.setattr(claude_runner, "install_probe_verdict", crash)
+    monkeypatch.setattr(claude_runner, "probe_checks", crash)
     log = tmp_path / "log.jsonl"
     assert main(["install_prompt", "--summary-log", str(log)]) == EXIT_RUNNER
     assert len(probe["calls"]) == 1
@@ -470,4 +471,4 @@ def test_the_versioned_variant_hands_the_host_the_scratch_path(probe, tmp_path):
     assert folder.name == "bin"
     assert folder.parent == Path(call["cwd"]).parent
     [line] = logged(log)
-    assert "install incomplete" in line["why"]
+    assert "!= shipped" in line["why"]  # the install gates; the Python advice is reported

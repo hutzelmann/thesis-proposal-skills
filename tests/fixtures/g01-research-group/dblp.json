@@ -1,5 +1,4 @@
 {
-  "_comment": "Synthetic test fixture mimicking the dblp.org/search/publ/api JSON shape for the fictional Prof. Dr. Berta Beispiel. Not real DBLP data.",
   "result": {
     "query": "Berta Beispiel",
     "status": { "@code": "200", "text": "OK" },

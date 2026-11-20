@@ -81,8 +81,10 @@ def test_the_judge_reads_the_transcript_as_the_question(tmp_path):
                 tmp_path)
     criteria, not_judged = judge_criteria("ideate_novice", NOVICE, tmp_path, NOVICE["request"])
     assert not not_judged
-    [criterion] = criteria
-    assert criterion.name == "ideate_novice_l2"
+    # a gating criterion (pending on the ideation branch) is graded three times
+    assert [c.name for c in criteria] == [f"ideate_novice_l2#{i}" for i in (1, 2, 3)]
+    assert len({c.prompt for c in criteria}) == 1
+    criterion = criteria[0]
     assert f"[Transcript]: USER: {NOVICE['request']}" in criterion.prompt
     assert f"USER: {NOVICE['followups'][0]}" in criterion.prompt
     assert f"[Final seeded file]: {NO_FILE}" in criterion.prompt
