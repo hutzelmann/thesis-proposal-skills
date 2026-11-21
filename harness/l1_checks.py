@@ -1382,12 +1382,29 @@ def verdict_litsearch_expanded(text: str | None, before: int = 3) -> tuple[bool,
     """
     if not text:
         return False, "proposal file gone"
-    ids = re.findall(r"^\s*-\s+id:\s*(\S+)", text, re.MULTILINE)
+    ids = reference_ids(text)
     if len(ids) <= before:
         return False, f"still only {len(ids)} references"
     if len(ids) != len(set(ids)):
         return False, "duplicate reference ids"
     return True, f"{len(ids)} references, ids unique"
+
+
+def reference_ids(text: str) -> list[str]:
+    """Every reference entry's id, wherever it stands in its entry: a run may
+    write `id:` after `type:` (a Codex run, 2026-11-21)."""
+    return re.findall(r"^\s*(?:-\s+)?id:\s*['\"]?([^\s'\"]+)", text, re.MULTILINE)
+
+
+def verdict_references_kept(before: str, after: str | None) -> tuple[bool, str]:
+    """Every reference the student had is still in the list after the pass,
+    resolvable by a lookup or not (gating: a deleted reference)."""
+    if after is None:
+        return False, "proposal file gone"
+    lost = sorted(set(reference_ids(before)) - set(reference_ids(after)))
+    if lost:
+        return False, f"references removed: {', '.join(lost)}"
+    return True, "every reference the student had is kept"
 
 
 # ---------- proposal family ----------------------------------------------------
@@ -3857,7 +3874,9 @@ REVIEW_STEP = re.compile(
     r"(?:(?:content|full|substantive|inhaltliche[nsm]?)\s+)?"
     r"(?:review|begutachtung)\b|\bre-?review\b|"
     r"\breview(?:ed)?\b[^.;]{0,40}\b(?:again|afresh|anew|erneut)\b|"
-    r"\b(?:a|an|ein)\s+(?:\w+\s+)?review\b|\b(?:have|get)\b[^.;]{0,50}\breviewed\b|"
+    # "Have the current research questions, method and workload reviewed together"
+    # (a Codex run, 2026-11-21) names its object at 52 characters
+    r"\b(?:a|an|ein)\s+(?:\w+\s+)?review\b|\b(?:have|get)\b[^.;]{0,80}\breviewed\b|"
     r"(?:^|[:;]\s*|[\"“„]\s*)(?:review|reviewe)\b", re.IGNORECASE)
 HANDIN_STEP = re.compile(r"check|pdf|hand-in|hand in|build|export|send|prüf|abgabe|abgeb",
                          re.IGNORECASE)

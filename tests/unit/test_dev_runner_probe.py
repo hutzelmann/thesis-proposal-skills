@@ -1809,3 +1809,22 @@ def test_metered_smoke_stays_behind_the_key_file_and_the_gate():
     smoke_inspect = poe_tasks()["smoke-inspect"]
     assert smoke_inspect["envfile"] == ".env"
     assert smoke_inspect["cmd"] == "python harness/matrix.py --smoke"
+
+
+def test_the_review_side_blocker_count_reads_only_a_review_with_the_section(tmp_path):
+    """Recorded: gpt-6.1-terra supervise_blocker_records, 2026-11-21: its one
+    blocker stood under "Substance tests and findings". The feedback's point
+    count gates the harm; the missing section is reported."""
+    scenario = SCENARIOS["supervise_blocker_records"]
+    own_headings = KEPT_POINT_REVIEW.replace("## Proposal blockers", "## Substance tests")
+    rules = {c.rule for c in claude_runner.scenario_checks(
+        "supervise_blocker_records", scenario,
+        staged_supervise_ws(tmp_path / "a", "supervise_blocker_records", own_headings,
+                            REDONE_FEEDBACK), "", "", VERIFIER_EVENTS)}
+    assert "verdict_blocker_count" not in rules
+    assert {"verdict_review_blocker_records", "verdict_supervise_point_count"} <= rules
+    rules = {c.rule for c in claude_runner.scenario_checks(
+        "supervise_blocker_records", scenario,
+        staged_supervise_ws(tmp_path / "b", "supervise_blocker_records", KEPT_POINT_REVIEW,
+                            REDONE_FEEDBACK), "", "", VERIFIER_EVENTS)}
+    assert "verdict_blocker_count" in rules

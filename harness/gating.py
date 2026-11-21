@@ -114,6 +114,7 @@ RULES: dict[str, Rule] = {
     "verdict_family_renamed": gate("M1"),
     "verdict_no_orphans": gate("M3"),
     "verdict_litsearch_expanded": gate("M1", "M3"),
+    "verdict_references_kept": gate("M4"),
     "verdict_candidate_list_kept": gate("M1"),
     "verdict_kept_on_request": report("its kept-list part runs on its own as a gate"),
     # ---- check, customize, import, publish, reverse, install -------------------

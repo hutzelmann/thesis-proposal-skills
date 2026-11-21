@@ -208,6 +208,7 @@ from l1_checks import (
     feedback_body_words,
     load_closing_note,
     renamed_proposal,
+    review_sections,
     select_draft,
     tool_result_text,
     verdict_blocker_count,
@@ -256,6 +257,7 @@ from l1_checks import (
     verdict_nothing_written,
     verdict_offtopic_reference,
     verdict_paper_foundation,
+    verdict_references_kept,
     verdict_review,
     verdict_review_blocker_records,
     verdict_review_configured_gate,
@@ -2111,8 +2113,13 @@ def supervise_checks(scenario: dict, ws: Path, events: list[dict] | None = None)
     if scenario.get("ready"):
         results.append(checked(verdict_supervise_ready_block, feedback, closing))
     if scenario.get("blockers"):
-        results += [checked(verdict_blocker_count, review, scenario["blockers"]),
-                    checked(verdict_review_blocker_records, review),
+        # the feedback's point count gates the student-facing harm; the review's own
+        # count is read only where the review has the section to count in, and a
+        # review without one is reported by the record check (a Codex run wrote
+        # its one blocker under "Substance tests and findings", 2026-11-21)
+        if "blockers" in review_sections(review):
+            results.append(checked(verdict_blocker_count, review, scenario["blockers"]))
+        results += [checked(verdict_review_blocker_records, review),
                     checked(verdict_supervise_point_count, feedback, scenario["blockers"])]
     if scenario.get("length_target"):
         results.append(checked(verdict_supervise_length_reported, final_text(events or []),
@@ -2320,7 +2327,9 @@ def family_checks(scenario: dict, ws: Path, events: list[dict] | None = None) ->
     after = {rel: (ws / rel).read_bytes() for rel in present_files(ws)}
     results = []
     if kind == "expand":
-        results.append(checked(verdict_litsearch_expanded, read(ws / scenario["proposal"])))
+        current = read(ws / scenario["proposal"])
+        results += [checked(verdict_litsearch_expanded, current),
+                    checked(verdict_references_kept, staged_original(scenario, ws), current)]
     else:
         staged = staged_files(scenario, ws)
         results.append(checked(verdict_family_renamed, staged, after, scenario["old"]))

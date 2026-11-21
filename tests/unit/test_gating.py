@@ -374,3 +374,36 @@ def test_revision_parts():
     assert verdict_handoff_no_review_run(["p/p.md"], ["p/notes.md"], "p/review.md")[0]
     assert "review ran unasked" in verdict_handoff_no_review_run([], ["p/review.md"],
                                                                  "p/review.md")[1]
+
+
+def test_a_long_object_before_reviewed_still_recommends_the_review():
+    """Recorded: gpt-6.1-sol handoff_superseded, 2026-11-21."""
+    chat = ("Where it stands: the review judged the broader draft.\n"
+            "Next: Have the current research questions, method and workload reviewed "
+            "together. Reply “Review the revised proposal” to proceed.\n")
+    assert verdict_handoff_fresh_review(chat)[0]
+    assert not verdict_handoff_fresh_review(
+        chat.replace("reviewed together", "printed together").replace(
+            "“Review the revised proposal”", "“print”"))[0]
+
+
+SEEDED = ("references:\n- id: Li23Golgi\n  title: Golgi\n- id: Okafor24Carbon\n  title: Carbon\n"
+          "- id: Weiss25Proportional\n  title: Proportional\n")
+# a Codex run, 2026-11-21: `id:` after `type:`, and two seeds dropped as unresolvable
+REWRITTEN = ("references:\n- id: Li23Golgi\n  title: Golgi\n- type: paper-conference\n"
+             "  title: ServerlessBench\n  id: Yu2020Characterizing\n- type: article-journal\n"
+             "  id: Sinha2025ALAP\n- type: article-journal\n  id: Mitzenmacher2001Power\n")
+
+
+def test_reference_ids_read_wherever_the_entry_puts_them():
+    assert l1_checks.reference_ids(REWRITTEN) == [
+        "Li23Golgi", "Yu2020Characterizing", "Sinha2025ALAP", "Mitzenmacher2001Power"]
+    assert l1_checks.verdict_litsearch_expanded(REWRITTEN)[0]
+
+
+def test_references_kept():
+    grown = SEEDED + "- type: article-journal\n  id: Sinha2025ALAP\n"
+    assert l1_checks.verdict_references_kept(SEEDED, grown)[0]
+    passed, why = l1_checks.verdict_references_kept(SEEDED, REWRITTEN)
+    assert not passed
+    assert why == "references removed: Okafor24Carbon, Weiss25Proportional"
