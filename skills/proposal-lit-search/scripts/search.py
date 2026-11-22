@@ -13,19 +13,32 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 # Run as the program, write no bytecode cache for the siblings below: the
-# skill's install directory is read-only territory. Imported by the tests or
-# the harness, leave their interpreter's setting alone.
+# skill's install directory is read-only territory. Load the siblings from this
+# folder however Python was started (-I, -P, PYTHONSAFEPATH and runpy leave it
+# off the path), never a same-named package such as arxiv from PyPI. Imported
+# by the tests or the harness, leave their interpreter's settings alone.
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import arxiv
-import common
-import crossref
-import dblp
-import openalex
-import semantic_scholar
+try:
+    import arxiv
+    import common
+    import crossref
+    import dblp
+    import openalex
+    import semantic_scholar
+except ModuleNotFoundError as missing:  # a file of this skill, not a package
+    if missing.name not in {"arxiv", "common", "crossref", "dblp", "openalex",
+                            "semantic_scholar"}:
+        raise
+    sys.exit(f"error: {missing.name}.py is missing beside {Path(__file__).name} in "
+             f"{Path(__file__).resolve().parent}. It is a file of this skill, not a "
+             "Python package to install: run the script by its path, and if the file "
+             "is missing there, reinstall the skills.")
 
 # static registry — source selection never loads modules from input strings
 SEARCH_SOURCES = {

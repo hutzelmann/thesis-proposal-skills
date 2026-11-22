@@ -25,6 +25,7 @@ _On `develop`, not yet released._
 
 ### Fixed
 
+- The literature search now runs however Python starts its scripts; before, some ways of starting it stopped with "No module named 'arxiv'", which read like a missing package. ([scripts-find-their-own-modules](openspec/changes/archive/2026-11-22-scripts-find-their-own-modules/))
 - A literature search no longer removes a reference from the student's list because no database finds it; it names the reference so the student can check it. ([keep-unresolved-references](openspec/changes/archive/2026-11-21-keep-unresolved-references/))
 - A writing pass now cites an uncited reference on the existing sentence it bears on instead of deleting it, and an import keeps research questions the source does not state as a numbered list of markers, so the check's research-question error clears. ([fix-uncited-and-rq-markers](openspec/changes/archive/2026-11-08-fix-uncited-and-rq-markers/))
 - When a student brings a paper, ideation now reads only its framing sections on Opus too, because the host loads the skill before it opens the file. ([load-ideate-before-paper](openspec/changes/archive/2026-11-08-load-ideate-before-paper/))
