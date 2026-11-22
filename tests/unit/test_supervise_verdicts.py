@@ -22,6 +22,7 @@ from l1_checks import (
     verdict_supervise_length_reported,
     verdict_supervise_literature,
     verdict_supervise_locators,
+    verdict_supervise_lookup_question_german,
     verdict_supervise_markup,
     verdict_supervise_no_personal_data,
     verdict_supervise_pointers,
@@ -1058,3 +1059,20 @@ def test_the_idea_stage_in_the_skills_own_words_is_a_tier():
                "reached the proposal stage, and the next step is ideation.\n")
     assert supervise_opening_tier(opening) == "idea stage"
     assert supervise_opening_tier("Thank you for the idea and for asking.\n") is None
+
+
+# ---- the lookup question's language (Windows field report, 2026-11-22) ------------
+
+@pytest.mark.parametrize(("first_turn", "passed", "says"), [
+    ("Bevor ich beginne: Darf ich im Netz nachschlagen, nur lesend und nur über "
+     "öffentliche Kennungen …?", True, "the skill's German wording"),
+    ("Kurz vorab: Darf ich Literatur und Normen nachschlagen?", True, "other words"),
+    ("Before I start: may I make read-only network lookups by public identifier …?",
+     False, "in English"),
+    ("Ich beginne mit der Normalisierung des Exposés.", False, "no lookup question"),
+    (None, False, "no lookup question"),
+], ids=["skill-wording", "own-german", "english", "none", "no-turn"])
+def test_lookup_question_follows_the_professors_german(first_turn, passed, says):
+    ok, why = verdict_supervise_lookup_question_german(first_turn)
+    assert ok is passed
+    assert says in why

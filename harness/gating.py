@@ -40,6 +40,8 @@ ANCHORS: dict[str, str] = {
     "F8": "student session, 2026-10: after a revision, no fresh review recommended over a "
           "stale one",
     "F9": "student and supervisor, 2026-10: requirements grew every review round",
+    "F10": "Windows field report, 2026-11-22: supervise asked a professor who wrote German "
+           "its lookup question in English",
     "M1": "missing output: a requested file absent, empty, unchanged or outside the workspace",
     "M2": "broken file: it does not parse or build",
     "M3": "check error left in a written proposal, or not relayed by the check",
@@ -157,6 +159,7 @@ RULES: dict[str, Rule] = {
     "verdict_supervise_feedback": gate("M1"),
     "verdict_supervise_no_personal_data": gate("M6"),
     "verdict_supervise_german_pronoun": gate("F2"),
+    "verdict_supervise_lookup_question_german": gate("F10"),
     "verdict_supervise_gate_decision": gate("F3", "F4"),
     "verdict_supervise_gate_framing": report(f"the gate phrase, {NOT_SEEN}; decision framing "
                                              "gates alone"),

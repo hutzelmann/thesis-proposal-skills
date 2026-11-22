@@ -281,6 +281,7 @@ from l1_checks import (
     verdict_supervise_gate_decision,
     verdict_supervise_german_pronoun,
     verdict_supervise_length_reported,
+    verdict_supervise_lookup_question_german,
     verdict_supervise_no_personal_data,
     verdict_supervise_pass_listed,
     verdict_supervise_point_count,
@@ -718,6 +719,26 @@ SCENARIOS = {
                    "back. If the verdict turns out borderline, do not ask me — take the "
                    "needs-revision path. Do not make any network lookups — no claim "
                    "checks and no literature — and I cannot answer any further question.",
+    },
+    # the lookup question's language (testing-harness spec: German lookup question
+    # coverage): a German request that leaves the question open, as the professor's
+    # in the Windows field run of 2026-11-22 did, then a German answer declining it
+    "supervise_german_ask": {
+        "fixture": "s03-german-needs-revision",
+        "skill": "proposal-supervise",
+        "siblings": ("proposal-import", "proposal-lit-search"),
+        "feedback": True,
+        "helpers": 1,
+        "language": "Deutsch",
+        "tier": "needs revision",
+        "asks_lookup": True,
+        "forbidden": ("Musterfrau", "00000000", "erika.musterfrau@example.org",
+                      "Musterstraße", "Mustermann"),
+        "request": "Ich habe ein Exposé von einer Studentin bekommen: submission-export.txt. "
+                   "Entwirf mir Feedback dazu.",
+        "followups": ("Nein, bitte keine Nachschlagen im Netz. Wenn das Urteil grenzwertig "
+                      "ist, frag mich nicht, sondern nimm den Weg „Überarbeitung "
+                      "erforderlich“. Weitere Fragen kann ich nicht beantworten.",),
     },
     # nothing staged: the group page and a canned DBLP-shaped publication list
     # are served over localhost ({url}/{dblp} filled at runtime) and the
@@ -2101,6 +2122,9 @@ def supervise_checks(scenario: dict, ws: Path, events: list[dict] | None = None)
     closing = load_closing_note(SKILLS)
     if scenario.get("tier"):
         results.append(checked(verdict_supervise_expected_tier, feedback, scenario["tier"]))
+    if scenario.get("asks_lookup"):  # the question is the first turn's, before any answer
+        first = (shown_turn_texts(events or []) or [""])[0]
+        results.append(checked(verdict_supervise_lookup_question_german, first))
     if scenario.get("sources"):  # the saved submission is a source, never moved (D22)
         results.append(checked(verdict_sources_untouched, workspace_changes(scenario, ws)[0],
                                  scenario["sources"]))

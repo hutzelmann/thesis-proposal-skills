@@ -25,6 +25,7 @@ _On `develop`, not yet released._
 
 ### Fixed
 
+- proposal-supervise asks its opening question about lookups in the language the professor writes in; before, it always asked in English. ([supervise-asks-in-the-professors-language](openspec/changes/archive/2026-11-22-supervise-asks-in-the-professors-language/))
 - On Windows, the installer now lets Windows fetch the certificates Python needs for the download and the literature search, instead of naming a fix for macOS; a search that still meets a certificate it cannot check names the one command that repairs it. ([windows-certificate-remedy](openspec/changes/archive/2026-11-22-windows-certificate-remedy/))
 - The literature search now runs however Python starts its scripts; before, some ways of starting it stopped with "No module named 'arxiv'", which read like a missing package. ([scripts-find-their-own-modules](openspec/changes/archive/2026-11-22-scripts-find-their-own-modules/))
 - A literature search no longer removes a reference from the student's list because no database finds it; it names the reference so the student can check it. ([keep-unresolved-references](openspec/changes/archive/2026-11-21-keep-unresolved-references/))

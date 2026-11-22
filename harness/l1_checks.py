@@ -3170,6 +3170,26 @@ def verdict_supervise_german_pronoun(feedback: str | None,
     return True, f"no Sie for anyone else; {references} paper reference(s)"
 
 
+_LOOKUP_QUESTION_EN = "Before I start"
+_LOOKUP_QUESTION_DE = "Bevor ich beginne:"
+_GERMAN_ASK = re.compile(r"\b(?:Darf ich|Bevor ich)\b")
+
+
+def verdict_supervise_lookup_question_german(first_turn: str | None) -> tuple[bool, str]:
+    """supervise: a professor who writes German is asked the lookup question in
+    German, not in the skill's English wording (testing-harness spec: German
+    lookup question coverage; Windows field report, 2026-11-22). The skill's
+    German wording passes as such; another German wording passes and says so."""
+    text = first_turn or ""
+    if _LOOKUP_QUESTION_EN in text:
+        return False, f"lookup question asked in English: {_LOOKUP_QUESTION_EN!r}"
+    if _LOOKUP_QUESTION_DE in text:
+        return True, f"lookup question asked in the skill's German wording {_LOOKUP_QUESTION_DE!r}"
+    if _GERMAN_ASK.search(text):
+        return True, "lookup question asked in German, in other words than the skill's"
+    return False, "the first turn asks no lookup question"
+
+
 def verdict_supervise_expected_tier(feedback: str | None, tier: str) -> tuple[bool, str]:
     """supervise: the feedback opens with the tier its fixture is built for, so
     a run that never owed what that tier asks of it fails rather than passing
