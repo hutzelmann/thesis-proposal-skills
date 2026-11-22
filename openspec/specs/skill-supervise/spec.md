@@ -705,3 +705,10 @@ The skill SHALL ask its lookup approval question in the language of the professo
 #### Scenario: Professor writes English about a German submission
 - **WHEN** the professor writes in English about a German submission
 - **THEN** the question is asked in the skill's English wording, and the feedback still follows the submission's language
+
+### Requirement: Intake check in report mode
+The skill SHALL run the shipped check on the normalized submission with `--exit-zero`, and SHALL read the check's errors from its report as findings, so a submission's mechanical errors never show as a failed command.
+
+#### Scenario: Submission with mechanical errors
+- **WHEN** the normalized submission has mechanical errors
+- **THEN** the check command succeeds, and its errors enter the review as findings

@@ -135,10 +135,10 @@ For each reference it reports VERIFIED (DOI resolves and matches), ENRICHED (ide
 Never report an import you have not read back. Run:
 
 ```
-python3 <skill-dir>/scripts/check.py <location>/<slug>/<slug>.md
+python3 <skill-dir>/scripts/check.py <location>/<slug>/<slug>.md --exit-zero
 ```
 
-Fix every error it reports, then run it again, until the only findings left are the ones the source caused. This is you checking your own fresh output — not the check skill, which is read-only and never edits. Imports fail the same handful of rules over and over, and the script names them precisely, so this is faster than re-reading the file yourself.
+`--exit-zero` makes the command succeed once the report is printed: an imported proposal is expected to carry errors its source caused, so read them from the report. Fix every error it reports, then run it again, until the only findings left are the ones the source caused. This is you checking your own fresh output — not the check skill, which is read-only and never edits. Imports fail the same handful of rules over and over, and the script names them precisely, so this is faster than re-reading the file yourself.
 
 Two findings you must **not** "fix":
 

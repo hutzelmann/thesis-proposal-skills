@@ -1058,6 +1058,37 @@ def test_warnings_alone_still_exit_zero(tmp_path):
     assert run_check(proposal).returncode == 0
 
 
+def test_exit_zero_succeeds_once_the_report_is_printed(tmp_path):
+    """Report mode (change check-report-mode): a supervisor's intake expects
+    errors, and a non-zero exit showed as a failed command in every supervise run
+    on s03 (3 of 3, 2026-11-22). The report and JSON still carry every error."""
+    proposal = write_proposal(tmp_path, "p", CLEAN.replace("## Methodology", "## Approach"))
+    errors = [f for f in check.check_findings(proposal, STRUCTURE, {}, tmp_path)
+              if f.level == "error"]
+    assert errors, "the case needs a mechanical error"
+    assert run_check(proposal).returncode == 1
+    reported = run_check(proposal, "--exit-zero")
+    assert reported.returncode == 0
+    assert reported.stdout.count("- ERROR:") == len(errors)
+    payload = json.loads(run_check(proposal, "--json", "--exit-zero").stdout)
+    assert payload["exit_code"] == 1
+
+
+REPORT_MODE_CALLERS = {"proposal-import", "proposal-supervise"}
+
+
+@pytest.mark.parametrize("skill", ["proposal-check", "proposal-import", "proposal-reverse",
+                                   "proposal-supervise", "proposal-troubleshoot",
+                                   "proposal-write"])
+def test_only_intake_skills_run_the_check_in_report_mode(skill):
+    """Import and supervise read a fresh intake's errors from the report; every
+    other caller keeps the exit code that says whether errors remain."""
+    text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+    commands = re.findall(r"^python3 <skill-dir>/scripts/check\.py .*$", text, re.MULTILINE)
+    assert commands
+    assert all(("--exit-zero" in c) is (skill in REPORT_MODE_CALLERS) for c in commands)
+
+
 def test_json_mode_suppresses_the_human_report(tmp_path):
     out = run_check(write_proposal(tmp_path, "p", CLEAN), "--json").stdout
     assert "## Verified mechanically" not in out

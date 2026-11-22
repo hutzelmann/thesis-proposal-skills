@@ -221,3 +221,10 @@ When the source states no research questions, the skill SHALL write that section
 #### Scenario: Marker written as a paragraph
 - **WHEN** a run writes the research-question marker as a paragraph of its own
 - **THEN** the check's research-question error stands, and the run corrects the file rather than reporting the error as caused by the source
+
+### Requirement: Read-back check in report mode
+The skill SHALL run the shipped check on the imported proposal with `--exit-zero` and SHALL read the errors from the check's report, since an import is expected to keep errors its source caused.
+
+#### Scenario: Errors the source caused
+- **WHEN** the imported proposal still has errors the source caused after the fixes
+- **THEN** the check command succeeds, and the report still names those errors

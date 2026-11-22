@@ -14,7 +14,9 @@ subtitle wording, falling back to a majority of canonical section titles.
 
 Output: two-bucket report (mechanical errors / mechanical warnings) plus a
 fixed note on what is deferred to the agent pass. Exit 1 only on mechanical
-errors — the check is advisory, warnings never fail the run.
+errors — the check is advisory, warnings never fail the run. With --exit-zero
+it exits 0 once the report is printed: a caller that expects errors (a
+submission's intake) reads them from the report, not from a failed command.
 """
 
 from __future__ import annotations
@@ -2367,6 +2369,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--structure", type=Path, default=None)
     parser.add_argument("--json", action="store_true",
                         help="emit findings as JSON instead of the human report")
+    parser.add_argument("--exit-zero", action="store_true",
+                        help="exit 0 once the report is printed, errors included: for a "
+                             "caller that reads the errors as findings, such as a "
+                             "supervisor's intake of a submission")
     args = parser.parse_args(argv)
 
     structure = load_structure(args.structure)
@@ -2392,7 +2398,8 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=False, indent=2))
     else:
         print(render_report(name, digest, findings, governing))
-    return exit_code
+    # the report, JSON's exit_code included, still says whether errors were found
+    return 0 if args.exit_zero else exit_code
 
 
 if __name__ == "__main__":
