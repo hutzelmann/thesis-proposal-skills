@@ -73,11 +73,16 @@ def test_fallback_prose_does_not_relocate_the_work(skill_md):
 
 # the one statement of what `python3` stands for (design D13 of
 # desktop-first-install); its core is pinned here, not materialized, because the
-# paragraph it joins is worded per skill
+# paragraph it joins is worded per skill. On Windows it names `python`, then
+# `py -3`, as the first tries: there `python3` is often only the Microsoft Store
+# shortcut, and the first script call of a session failed on it (Windows field
+# run, 2026-11-22; change windows-runs-python-first).
 INTERPRETER_CLAUSE = (
     "`python3` stands for any Python 3.11 or newer that answers here (`python`, "
-    "`py -3`, or a versioned name such as `python3.13`); keep the one that worked "
-    "for the rest of the conversation."
+    "`py -3`, or a versioned name such as `python3.13`); on Windows, try `python` "
+    "first and then `py -3`, because `python3` there is often only a shortcut to the "
+    "Microsoft Store that fails; keep the one that worked for the rest of the "
+    "conversation."
 )
 
 
