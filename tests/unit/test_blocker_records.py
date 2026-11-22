@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import difflib
 
+import pytest
 from fixture_paths import fixture_proposal
 from l1_checks import (
     SWAP_PAIR_TOOL,
+    numbered_points,
     verdict_review_blocker_records,
     verdict_review_deferrable_blockers,
     verdict_supervise_point_count,
+    verdict_supervise_points,
 )
 
 ENGLISH_RECORD = (
@@ -105,6 +108,28 @@ def test_the_feedback_carries_the_points_the_fixture_leaves():
     assert not verdict_supervise_point_count("1. A point\n2. Another\n", 1)[0]
     assert not verdict_supervise_point_count("No points.\n", 1)[0]
     assert not verdict_supervise_point_count(None, 1)[0]
+
+
+# Recorded: glm-5.3 on OpenCode, supervise_blocker_records, 2026-11-22 — the one
+# point bolded whole, number included
+BOLD_POINT = ("The proposal is at **needs revision**: the point below is to be resolved "
+              "before the start of the thesis.\n\n"
+              "**1. Decide whether the thesis's claims are about Mendwright or about agent "
+              "configurations for build repair generally.**\n\n"
+              "Ask what changes if a comparable framework stands in Mendwright's place.\n")
+
+
+@pytest.mark.parametrize("feedback", [
+    BOLD_POINT,
+    BOLD_POINT.replace("**1. Decide", "1. Decide").replace("generally.**", "generally."),
+    BOLD_POINT.replace("**1. Decide", "**1.** Decide").replace("generally.**", "generally."),
+], ids=["bold", "plain", "bold-number-only"])
+def test_a_point_reads_as_one_whether_its_number_is_bold_or_plain(feedback):
+    assert verdict_supervise_point_count(feedback, 1)[0]
+    assert verdict_supervise_points(feedback) == (True, "1 curated points")
+    [point] = numbered_points(feedback)
+    assert "Decide whether the thesis's claims are about Mendwright" in point
+    assert not verdict_supervise_point_count(feedback + "\n2. Another point\n", 1)[0]
 
 
 def test_the_fixture_is_f33_with_its_baits_and_a_third_question_that_belongs():

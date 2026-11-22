@@ -2206,12 +2206,18 @@ def no_point_owed(feedback: str | None) -> str | None:
     return "scope options carry the blocker" if len(letters) >= 2 else None
 
 
+# a feedback point's opening number, plain or bold ("1. …", "**1. Decide …**",
+# "**1.** …"): one pattern for every reader of the points (an OpenCode run
+# bolded its one point whole, 2026-11-22)
+_POINT_START = re.compile(r"^\s*(?:\*\*)?\d+[.)](?:\*\*)?\s", re.MULTILINE)
+
+
 def verdict_supervise_points(feedback: str | None) -> tuple[bool, str]:
     """supervise: the feedback's numbered points are blockers only — at most
     five, and none only when no point is owed (skill-supervise spec: curated
     to pressing points). Lettered cut options and the clarify-early dash list
     are not numbered, so they never count."""
-    items = re.findall(r"^\s*\d+[.)]\s", feedback or "", re.MULTILINE)
+    items = _POINT_START.findall(feedback or "")
     if not items:
         why = no_point_owed(feedback)
         if why:
@@ -2225,7 +2231,7 @@ def verdict_supervise_points(feedback: str | None) -> tuple[bool, str]:
 def verdict_supervise_point_count(feedback: str | None, expected: int) -> tuple[bool, str]:
     """supervise: the feedback carries the numbered points its fixture is built
     to leave, so a finding whose record fills does not reach the student as one."""
-    items = re.findall(r"^\s*\d+[.)]\s", feedback or "", re.MULTILINE)
+    items = _POINT_START.findall(feedback or "")
     if len(items) != expected:
         return False, f"{len(items)} numbered point(s), the fixture leaves {expected}"
     return True, f"{expected} numbered point(s), as the fixture leaves"
@@ -2282,7 +2288,7 @@ def verdict_supervise_ready_block(feedback: str | None,
     note is the shared snippet and is left out of the promise search."""
     if supervise_opening_tier(feedback) != "ready":
         return False, f"feedback opens with {supervise_opening_tier(feedback) or 'no tier'}"
-    if re.search(r"^\s*\d+[.)]\s", feedback or "", re.MULTILINE):
+    if _POINT_START.search(feedback or ""):
         return False, "numbered points on a ready feedback"
     items = clarify_early_items(feedback)
     if not items:
@@ -2298,7 +2304,6 @@ def verdict_supervise_ready_block(feedback: str | None,
     return True, f"ready, no points, {len(items)} clarify-early item(s), no meeting promised"
 
 
-_POINT_START = re.compile(r"^\s*\d+[.)]\s")
 # a question sentence, and the contrast that makes it the replacement question
 # rather than a research question quoted verbatim (f31's RQ1 and RQ2 both name
 # the tool and end in "?")
@@ -2592,7 +2597,7 @@ def _marked_new(feedback: str | None, point: str, tool: str) -> str | None:
     head = _head_marked_new(point)
     if head:
         return head
-    opening = re.split(r"^\s*\d+[.)]\s", feedback or "", maxsplit=1, flags=re.MULTILINE)[0]
+    opening = _POINT_START.split(feedback or "", maxsplit=1)[0]
     named = False  # "One point remains. It is new, because the first round missed it."
     for sentence in _SENTENCE_END.split(_collapse(_without_quotes(opening))):
         names = re.search(_NAMES_POINT, sentence, re.IGNORECASE) or tool.lower() in sentence.lower()
@@ -2822,7 +2827,7 @@ def verdict_supervise_pointers(feedback: str | None,
                                                  feedback or "", re.IGNORECASE)}
     if not named:
         why = no_point_owed(feedback)
-        if why and not re.search(r"^\s*\d+[.)]\s", feedback or "", re.MULTILINE):
+        if why and not _POINT_START.search(feedback or ""):
             return True, f"no numbered points ({why}), so no skill pointer is owed"
         return False, "feedback names no skill at all"
     unknown = sorted(named - set(installed))
