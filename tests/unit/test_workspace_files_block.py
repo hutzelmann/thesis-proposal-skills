@@ -392,3 +392,13 @@ def test_the_installer_records_are_named_and_allowed():
     assert "skills-lock.json" in Path(install.__file__).read_text(encoding="utf-8")
     assert check.workspace_allowed(install.RECORD_NAME)
     assert check.workspace_allowed("skills-lock.json")
+
+
+def test_guidelines_presence_is_read_from_a_listing():
+    """A missing `guidelines.md` is the usual case, and listing or opening it
+    fails as a command: 2 of 3 supervise dev runs on 2026-11-22 showed a failed
+    `ls guidelines.md` (change guidelines-presence-by-listing). Every skill
+    carries the sentence through the block."""
+    assert ("Most workspaces have no `guidelines.md`: see whether one exists in a "
+            "listing of the workspace root or the proposal's folder, never by listing "
+            "or opening the file itself") in BLOCK
