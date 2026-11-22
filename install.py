@@ -13,8 +13,11 @@ directories of the chosen scope, and writes an install record beside them.
 Running it again is the update. It runs no skill script and touches nothing
 but `proposal-*` folders, its own staging folders, and its own record. Copies
 of the skills in the other scope, or in apps' own skill folders it never fills,
-are listed, and removed only with --remove-other. The output ends with what the
-computer has ready (Python, PDF tools, an API-key file), by presence only.
+are listed, and removed only with --remove-other. On Windows, where Python
+cannot verify a site whose root certificate Windows has not fetched yet, it
+lets Windows' own curl.exe fetch the roots for the download and for the
+literature search's services. The output ends with what the computer has ready
+(Python, PDF tools, an API-key file), by presence only.
 
 Exit codes: 0 installed, 1 usage, 2 environment (Python, network, files),
 3 refused because another install of the same skills would conflict.
@@ -34,11 +37,13 @@ import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import stat
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 import zlib
@@ -152,6 +157,23 @@ CERT_NOTICE = (
     "skills' literature search will run into the same problem. On macOS, open "
     "Applications > Python 3.x and double-click Install Certificates.command once."
 )
+# The services the literature search contacts. The install guide names the same
+# six, and an offline test holds both equal to the hosts in the search scripts.
+LITERATURE_HOSTS = ("api.crossref.org", "export.arxiv.org", "dblp.org",
+                    "api.openalex.org", "api.semanticscholar.org", "api.opencitations.net")
+# A fresh Windows holds few trusted root certificates and fetches the others from
+# Windows Update only when one of its own programs verifies a chain that needs one.
+# Python's OpenSSL reads that store but never asks it to fetch (CPython issue
+# #80192), so this Python fails on a site whose root no Windows program has needed
+# yet. Windows' own curl.exe verifies through Windows: one request through it lets
+# Windows fetch the root, and Python's next connection reads the store again.
+WINDOWS_CERT_NOTICE = (
+    "Note: Windows could not provide the root certificates this Python needs for {hosts}, "
+    "so the skills' literature search cannot reach {them}. A network that inspects "
+    "encrypted traffic, or a setting your IT department controls, usually causes this: "
+    "try another network once, or ask your IT department."
+)
+CHECK_TIMEOUT = 15
 # messages for the end of the report, collected while running
 NOTICES: list[str] = []
 
@@ -228,6 +250,13 @@ def fetch(url: str) -> bytes:
             f"the download from {url} broke off ({exc.__class__.__name__}); run the "
             "installer again"
         ) from exc
+    if windows():
+        # Windows fetches the missing root through curl.exe, and Python retries;
+        # whether the literature search is ready is checked after the install
+        if ask_windows(urllib.parse.urlsplit(url).hostname or ""):
+            with contextlib.suppress(OSError, http.client.HTTPException):
+                return _download(url)
+        return fetch_with_curl(url)
     NOTICES.append(CERT_NOTICE)
     if Path(SYSTEM_CA_FILE).is_file():
         try:
@@ -248,6 +277,54 @@ def curl_candidates(windows: bool) -> list[str]:
 
 def system_curl() -> str | None:
     return next((c for c in curl_candidates(os.name == "nt") if Path(c).is_file()), None)
+
+
+def windows() -> bool:
+    return os.name == "nt"
+
+
+def ask_windows(host: str) -> bool:
+    """Let Windows verify the host's certificate through its own curl.exe, which
+    fetches a trusted root Windows lacks. True when curl got through."""
+    curl = system_curl()
+    if curl is None or not host:
+        return False
+    try:
+        done = subprocess.run(
+            [curl, "--head", "--silent", "--output", os.devnull, "--proto", "=https",
+             "--max-time", str(CHECK_TIMEOUT), f"https://{host}/"],
+            capture_output=True, check=False, timeout=CHECK_TIMEOUT * 2,
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return done.returncode == 0
+
+
+def python_verifies(host: str) -> bool | None:
+    """Whether this Python verifies the host's certificate; None when the host
+    cannot be reached at all, which is not a certificate question."""
+    try:
+        # one statement without brackets: the installer still parses on Python 3.7
+        with socket.create_connection((host, 443), timeout=CHECK_TIMEOUT) as raw, \
+                ssl.create_default_context().wrap_socket(raw, server_hostname=host):
+            return True
+    except ssl.SSLCertVerificationError:
+        return False
+    except OSError:
+        return None
+
+
+def check_literature_certificates() -> None:
+    """On Windows, make sure this Python can verify each literature service,
+    asking Windows for the roots it has not fetched yet. A notice names the
+    services it still cannot verify; nothing is said when all of them pass."""
+    if not windows():
+        return
+    failing = [host for host in LITERATURE_HOSTS if python_verifies(host) is False]
+    still = [host for host in failing if not (ask_windows(host) and python_verifies(host))]
+    if still:
+        NOTICES.append(WINDOWS_CERT_NOTICE.format(hosts=", ".join(still),
+                                                  them="them" if len(still) > 1 else "it"))
 
 
 def fetch_with_curl(url: str) -> bytes:
@@ -814,6 +891,7 @@ def install(plan: Plan) -> None:
             remove_copies(directory, source.names)
         for entry in plan.native_removable:
             remove_entry(entry)  # a link goes as a link; its target stays
+    check_literature_certificates()
 
     was = short(recorded_revision(previous)) if previous else "not installed"
     print(f"Installed {len(source.names)} thesis-proposal skills, revision "

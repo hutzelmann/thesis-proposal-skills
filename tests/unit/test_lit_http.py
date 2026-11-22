@@ -15,7 +15,9 @@ import ast
 import contextlib
 import http.cookiejar
 import socket
+import ssl
 import threading
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -333,6 +335,36 @@ def test_dropped_connection_is_a_network_failure(server):
                                     "network")
     assert server.paths() == ["/search"] * (common.RETRIES + 1)
     assert server.sleeps == [common.BACKOFF_SECONDS] * common.RETRIES
+
+
+@pytest.mark.parametrize("windows", [False, True], ids=["elsewhere", "windows"])
+def test_an_unverifiable_certificate_is_tried_once_and_named(monkeypatch, windows):
+    """A certificate fails the same way on every attempt, so no back-off is spent on
+    it. On Windows, Python cannot verify a source whose root Windows has not fetched
+    yet (CPython issue #80192): the note names the one command that lets Windows
+    fetch it, and only the source's own host (change windows-certificate-remedy)."""
+    calls, sleeps = [], []
+
+    def unverifiable(request, **_kwargs):
+        calls.append(request.full_url)
+        raise urllib.error.URLError(ssl.SSLCertVerificationError("unable to get issuer"))
+
+    common.reset_session()
+    monkeypatch.setattr(common._OPENER, "open", unverifiable)
+    monkeypatch.setattr(common.time, "sleep", sleeps.append)
+    monkeypatch.setattr(common, "_WINDOWS", windows)
+    with pytest.raises(common.SourceError) as caught:
+        common.http_json("https://api.crossref.org/works", params={"query": "secret topic"},
+                         source="crossref", min_interval=0)
+    message = str(caught.value)
+    assert (len(calls), sleeps, caught.value.kind) == (1, [], "network")
+    assert message.startswith("crossref: network failure (TLS certificate could not be verified)")
+    assert "secret" not in message
+    assert "/works" not in message
+    if windows:
+        assert "run curl.exe --head https://api.crossref.org/ once" in message
+    else:
+        assert message == "crossref: network failure (TLS certificate could not be verified)"
 
 
 def test_a_server_chosen_status_line_never_reaches_the_message(server):

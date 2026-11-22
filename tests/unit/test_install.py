@@ -464,6 +464,108 @@ def test_certificate_failure_without_curl_names_the_macos_fix(monkeypatch, tmp_p
         install.fetch("https://example.org/x.zip")
 
 
+def test_windows_fetches_the_download_root_and_python_retries(monkeypatch):
+    """A fresh Windows fetches a missing root only for its own programs (CPython
+    issue #80192): curl.exe's check of the host lets Python verify on the retry,
+    and no note is owed (change windows-certificate-remedy)."""
+    attempts, asked = [], []
+
+    def first_fails(request, timeout, **_kwargs):
+        attempts.append(request.full_url)
+        if len(attempts) == 1:
+            return no_certs(request, timeout)
+        return FakeResponse(b"zipbytes")
+
+    monkeypatch.setattr(install, "windows", lambda: True)
+    monkeypatch.setattr(install, "ask_windows", lambda host: asked.append(host) or True)
+    monkeypatch.setattr(install, "fetch_with_curl", lambda _url: pytest.fail("no curl download"))
+    monkeypatch.setattr(install.urllib.request, "urlopen", first_fails)
+    install.NOTICES.clear()
+    assert install.fetch("https://codeload.github.com/x.zip") == b"zipbytes"
+    assert (asked, len(attempts), install.NOTICES) == (["codeload.github.com"], 2, [])
+
+
+def test_windows_downloads_through_curl_when_the_root_stays_missing(monkeypatch):
+    """The macOS remedy never reaches a Windows student; whether the literature
+    search is affected is checked after the install."""
+    monkeypatch.setattr(install, "windows", lambda: True)
+    monkeypatch.setattr(install, "ask_windows", lambda _host: False)
+    monkeypatch.setattr(install, "fetch_with_curl", lambda _url: b"zipbytes")
+    monkeypatch.setattr(install.urllib.request, "urlopen", no_certs)
+    install.NOTICES.clear()
+    assert install.fetch("https://codeload.github.com/x.zip") == b"zipbytes"
+    assert install.NOTICES == []
+
+
+def literature_check(monkeypatch, verified: dict[str, list], heals: bool) -> list[str]:
+    """Run the Windows literature check against fake answers; the hosts asked."""
+    asked = []
+    monkeypatch.setattr(install, "windows", lambda: True)
+    monkeypatch.setattr(install, "python_verifies", lambda host: verified[host].pop(0))
+    monkeypatch.setattr(install, "ask_windows", lambda host: asked.append(host) or heals)
+    install.NOTICES.clear()
+    install.check_literature_certificates()
+    return asked
+
+
+def test_literature_services_that_verify_cost_no_note(monkeypatch):
+    verified = {host: [True] for host in install.LITERATURE_HOSTS}
+    assert literature_check(monkeypatch, verified, heals=True) == []
+    assert install.NOTICES == []
+
+
+def test_a_literature_root_windows_fetches_costs_no_note(monkeypatch):
+    verified = {host: [True] for host in install.LITERATURE_HOSTS}
+    verified["dblp.org"] = [False, True]
+    assert literature_check(monkeypatch, verified, heals=True) == ["dblp.org"]
+    assert install.NOTICES == []
+
+
+def test_a_literature_root_windows_cannot_fetch_is_named_with_a_windows_remedy(monkeypatch):
+    verified = {host: [True] for host in install.LITERATURE_HOSTS}
+    verified["dblp.org"] = [False]
+    verified["api.openalex.org"] = [False, False]
+    assert literature_check(monkeypatch, verified, heals=False) == ["dblp.org",
+                                                                     "api.openalex.org"]
+    [notice] = install.NOTICES
+    assert "dblp.org, api.openalex.org" in notice
+    assert "IT department" in notice
+    assert "macOS" not in notice
+    assert "Install Certificates" not in notice
+
+
+def test_an_unreachable_literature_service_is_no_certificate_question(monkeypatch):
+    verified = {host: [True] for host in install.LITERATURE_HOSTS}
+    verified["dblp.org"] = [None]
+    assert literature_check(monkeypatch, verified, heals=True) == []
+    assert install.NOTICES == []
+
+
+def test_the_literature_check_runs_on_windows_only(monkeypatch):
+    monkeypatch.setattr(install, "windows", lambda: False)
+    monkeypatch.setattr(install, "python_verifies", lambda _host: pytest.fail("no check"))
+    install.check_literature_certificates()
+
+
+def test_windows_is_asked_through_its_own_curl_for_the_host_alone(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(install, "system_curl", lambda: r"C:\Windows\System32\curl.exe")
+    monkeypatch.setattr(install.subprocess, "run", fake_run)
+    assert install.ask_windows("dblp.org")
+    [cmd] = calls
+    assert cmd[0] == r"C:\Windows\System32\curl.exe"
+    assert cmd[-1] == "https://dblp.org/"
+    assert "=https" in cmd
+    assert "--head" in cmd
+    monkeypatch.setattr(install, "system_curl", lambda: None)
+    assert not install.ask_windows("dblp.org")
+
+
 def test_curl_failure_is_reported(monkeypatch):
     monkeypatch.setattr(install, "system_curl", lambda: "/usr/bin/curl")
     monkeypatch.setattr(install.subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(

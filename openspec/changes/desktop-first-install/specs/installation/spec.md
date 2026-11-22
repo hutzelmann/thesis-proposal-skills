@@ -102,6 +102,16 @@ When Python cannot verify the download's certificate and a system fallback succe
 - **WHEN** the default-branch archive cannot be fetched
 - **THEN** the installer exits non-zero with a plain-language cause and leaves any existing install unchanged
 
+#### Scenario: Windows had not fetched a root yet
+
+- **WHEN** on Windows Python cannot verify the certificate of the download host or of a literature service, and Windows' own `curl.exe` can
+- **THEN** the installer lets `curl.exe` check that host once, so Windows fetches the root; Python verifies on the retry, and the output carries no certificate note (added by `windows-certificate-remedy`)
+
+#### Scenario: Windows cannot fetch the root
+
+- **WHEN** on Windows a literature service's certificate stays unverifiable after `curl.exe` checked its host
+- **THEN** the note names those services, gives a cause and remedy that apply on Windows, and never the macOS one (added by `windows-certificate-remedy`)
+
 ### Requirement: Install scope is an explicit choice
 
 The installer SHALL refuse to run without a scope, naming the two choices. With the all-projects scope it SHALL install into the user-level cross-agent skill directory and the user-level directory of the agent that reads only its own, and additionally into the user-level directory of any further app that reads neither, when that app's configuration directory exists on the machine. With the folder scope it SHALL install into the corresponding directories inside the working directory.

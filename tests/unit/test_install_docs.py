@@ -88,10 +88,20 @@ def test_each_document_presents_the_prompt_once(doc):
     assert sync_shared.PROMPT_SOURCE.read_text(encoding="utf-8").strip() in text
 
 
-def test_offline_advice_names_every_service_the_search_contacts():
+def contacted_hosts() -> set[str]:
     scripts = "\n".join(p.read_text(encoding="utf-8") for p in
                         sorted((REPO / "skills/proposal-lit-search/scripts").glob("*.py")))
-    contacted = set(API_HOST_RE.findall(scripts))
+    return set(API_HOST_RE.findall(scripts))
+
+
+def test_the_installer_checks_every_service_the_search_contacts():
+    """On Windows the installer lets Windows fetch the roots these hosts need
+    (change windows-certificate-remedy); a host it misses fails the search."""
+    assert set(install.LITERATURE_HOSTS) == contacted_hosts()
+
+
+def test_offline_advice_names_every_service_the_search_contacts():
+    contacted = contacted_hosts()
     advice = section(GUIDE.read_text(encoding="utf-8"), OFFLINE_SECTION)
     named = set(re.findall(r"`([a-z0-9.-]+\.[a-z]+)`", advice))
     assert contacted, "found no service hosts in the literature-search scripts"

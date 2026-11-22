@@ -197,8 +197,9 @@ Your proposal text is never sent to them, only search terms and paper identifier
 | Antigravity | Allow the command to run outside the sandbox when asked, or allow the six domains in its permission settings. |
 | Cursor | Approve the command when asked, or add the six domains to its sandbox network settings. |
 
-Three other causes:
+Four other causes:
 - **On a Mac with Python from python.org:** run **Install Certificates.command** once (Applications › Python 3.x). Until then Python cannot check the services' certificates. The installer tells you when it noticed this.
+- **On Windows, a note that a certificate could not be verified.** A new Windows fetches most of its trusted root certificates only when one of its own programs needs them, and Python never asks for them. The installer lets Windows fetch the ones the search needs. If you installed with the plugin button, or the note still appears, it names a command, such as `curl.exe --head https://dblp.org/`: let your agent run it once, then search again. If the note stays after that, your network or a setting your IT department controls blocks the update: try another network once, or ask your IT department.
 - **A university network that filters traffic.** Try another network once to tell it apart from the app's setting.
 - **Only `dblp.org`, with a note about browser verification.** DBLP sometimes answers with a short browser check instead of data. The search passes it by itself; when it cannot, your agent says so and may offer to look DBLP up in a browser. Your app's network settings are not the cause.
 
