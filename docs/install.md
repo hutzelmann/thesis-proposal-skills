@@ -81,7 +81,7 @@ The literature search needs the network too: approve its requests when the app a
 
 ### Claude desktop app
 
-*Verified 2026-11-22 with Claude desktop on Windows 11*
+*Verified 2026-11-22 with Claude for Windows 6.28899.6 on Windows 11*
 
 This needs a paid plan (Pro or higher). On the Free plan, see [Chat-only apps](#chat-only-apps).
 

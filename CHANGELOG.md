@@ -25,6 +25,7 @@ _On `develop`, not yet released._
 
 ### Fixed
 
+- The install guide's Claude desktop recipe names the app version it was verified with. ([claude-desktop-version-stamp](openspec/changes/archive/2026-11-22-claude-desktop-version-stamp/))
 - Skills no longer show a failed command just because your workspace has no `guidelines.md`; they look for it in a folder listing. ([guidelines-presence-by-listing](openspec/changes/archive/2026-11-22-guidelines-presence-by-listing/))
 - Supervisor feedback and imports no longer show the mechanical check as a failed command when the submission has errors: they read the errors from the check's report, which now can exit 0 once it is printed (`check.py --exit-zero`). ([check-report-mode](openspec/changes/archive/2026-11-22-check-report-mode/))
 - On Windows, the skills now run their scripts with `python` first, so a session no longer starts with a failed command on the Microsoft Store's `python3` shortcut. ([windows-runs-python-first](openspec/changes/archive/2026-11-22-windows-runs-python-first/))
