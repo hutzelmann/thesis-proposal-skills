@@ -18,7 +18,7 @@ Your proposals folder is an empty folder of your own. Never use a copy (clone) o
 | App | Cost | How you install |
 |---|---|---|
 | [ChatGPT desktop app](#chatgpt-desktop-app) | free plan works | paste the prompt |
-| [Claude desktop app](#claude-desktop-app) | paid plan (Pro or higher) | plugin button |
+| [Claude desktop app](#claude-desktop-app) | paid plan (Pro or higher) | paste the prompt, in the Code tab |
 | [VS Code with GitHub Copilot](#vs-code-with-github-copilot) | free; Copilot Student is free for verified students | paste the prompt |
 | [Antigravity](#antigravity) | free tier; personal Google account, 18+ | paste the prompt |
 | [Cursor](#cursor) | free Hobby plan | paste the prompt |
@@ -81,20 +81,23 @@ The literature search needs the network too: approve its requests when the app a
 
 ### Claude desktop app
 
-*unverified*
+*Verified 2026-11-22 with Claude desktop on Windows 11*
 
 This needs a paid plan (Pro or higher). On the Free plan, see [Chat-only apps](#chat-only-apps).
 
-Use the plugin button. It covers the Chat tab, Cowork and the Code tab at once, and updates itself:
+Use the install prompt, in the **Code** tab. Besides Python it needs nothing else on your computer:
 
 1. Install the Claude desktop app from [claude.com/download](https://claude.com/download) and sign in.
-2. Go to **Customize › Plugins › Add › Add marketplace**, enter `hutzelmann/thesis-proposal-skills`, choose **Thesis Proposal**, and select **Add**. Turn on **Sync automatically** for that marketplace, so updates arrive by themselves.
-3. The Code tab runs the skills' small programs with Python 3.11 or newer on your computer. If you have none, see [No Python yet?](#no-python-yet).
-4. Open the **Code** tab, choose a local session, and select your proposals folder. Then say *"Help me develop a thesis idea."*
+2. The skills' small programs need Python 3.11 or newer on your computer. If you have none, see [No Python yet?](#no-python-yet).
+3. Switch to the **Code** tab (the `</>` button at the top left), start a new session on this computer, and select your proposals folder.
+4. Paste the install prompt. The app asks before each command the agent runs: allow them, and answer the one question. It takes about three minutes.
+5. Start a new session in the same folder and say *"Help me develop a thesis idea."*
 
-In the slash menu the skills appear as `/thesis-proposal:proposal-…`. You never need to type them; asking in your own words is enough.
+In the slash menu the skills appear as `/proposal-…`. You never need to type them; asking in your own words is enough.
 
-**Use the plugin button or the install prompt, not both:** with both, every skill loads twice. Do not paste the install prompt after using the button. The installer refuses when it can see the plugin, but it cannot always tell. If you installed with the prompt before, [remove those copies](#removing) when you switch to the plugin.
+**The plugin button is the other route.** In the Code tab it is not under **Customize › Plugins › Add**, which offers only uploading or creating a plugin. Open **Customize › Plugins › Discover** instead. On Windows, the directory first asks for Git for Windows: install it with its default options, then quit Claude completely (from its menu or its icon in the notification area) and open it again. The directory then shows a **+** at the top right. Choose it, enter `hutzelmann/thesis-proposal-skills` as the marketplace, and select **Sync**. **Thesis Proposal** appears on the directory's **Code** tab. Add it, and confirm the warning that a plugin may run code on your computer. It is then installed locally: it serves the Code tab on this computer, and it updates when you choose **Check for updates** in the marketplace's menu. In the slash menu its skills start with `thesis-proposal:`. Anthropic's help also describes adding a marketplace to your Claude account from the Chat tab (**Customize › Plugins › Add › Add marketplace**), which reaches the Chat tab, Cowork and Claude Code together. That route has not been carried out for this guide.
+
+**Use the plugin button or the install prompt, not both:** with both, every skill loads twice. Do not paste the install prompt after using the button. The installer refuses when it can see the plugin, but it cannot always tell. If you switch routes, first [remove the other copy](#removing).
 
 ### VS Code with GitHub Copilot
 
@@ -143,7 +146,7 @@ Paste the install prompt. It works in any agent that can run commands on your co
 | App | Can it install the skills? |
 |---|---|
 | ChatGPT in the browser | No. Use the free ChatGPT desktop app instead. |
-| claude.ai, and the Claude desktop Chat tab on Pro or higher | Yes, with the [plugin button](#claude-desktop-app), never with the install prompt: pasted there, it would install into a temporary sandbox that is gone in the next chat. For the literature search, also allow network access: **Settings › Capabilities**, network egress set to **All domains**, or add the six domains listed [below](#literature-search-cannot-reach-its-sources). |
+| claude.ai, and the Claude desktop Chat tab on Pro or higher | Yes, by adding the marketplace to your Claude account (**Customize › Plugins › Add › Add marketplace**, `hutzelmann/thesis-proposal-skills`; not yet carried out for this guide), never with the install prompt: pasted there, it would install into a temporary sandbox that is gone in the next chat. For the literature search, also allow network access: **Settings › Capabilities**, network egress set to **All domains**, or add the six domains listed [below](#literature-search-cannot-reach-its-sources). |
 | claude.ai Free | Not yet (it needs one upload per skill). |
 | Gemini app | No. It never has network access, so the literature search cannot work. |
 
@@ -163,7 +166,7 @@ If you want everything, use the free ChatGPT desktop app or VS Code with Copilot
 
 The installer's last lines, under **On this computer:**, show which Python ran it and whether `pandoc`, `typst` and an `api-keys.env` file are present. Present is not the same as working. These four checks run the real thing, and each one shows one part and leaves the rest open. Ask your agent in a new chat:
 
-1. *"Which proposal skills can you use?"* It should name eleven skills, from `proposal-check` to `proposal-write` (in the Claude desktop app they start with `thesis-proposal:`).
+1. *"Which proposal skills can you use?"* It should name eleven skills, from `proposal-check` to `proposal-write` (installed with the plugin button, they start with `thesis-proposal:`).
    **Shows:** your app finds the skills. **Does not show:** that their programs run.
    **If not:** start a new chat or reload skills. If some appear twice, see [Removing](#removing).
 2. *"Run the proposal-check script with `--help`."* It should print the script's usage.
@@ -231,7 +234,7 @@ Your agent can do these steps when you ask it to. It should show you each downlo
 ## Updating
 
 - **Installed with the prompt:** paste the same prompt again and give the same answer as before. If you do not remember it, ask your agent to read the `scope` in `.thesis-proposal-install.json` (in `~/.agents/skills`, or in your folder's `.agents/skills`). The installer replaces the skills with the current version and tells you which version you had before.
-- **Installed with the plugin button:** the app's plugin page has **Check for updates**, or turn on **Sync automatically**.
+- **Installed with the plugin button:** choose **Check for updates** in the marketplace's menu, in the app's plugin directory (**Customize › Plugins › Discover**).
 - **Installed from a terminal:** `npx skills update`.
 
 When a skill misbehaves, update first. It resolves more problems than anything else.

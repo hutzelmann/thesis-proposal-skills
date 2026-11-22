@@ -74,7 +74,7 @@ Whichever skill is running, six rules apply:
 - **Nothing is edited behind your back**: checking and reviewing are read-only, so they diagnose and report without touching a line. Your text changes when you ask for a change.
 - **Everything stays advisory**: findings are reported, ordered by severity, and that is where the agent stops. Nothing overrules you and nothing blocks a hand-in.
 - **Pushback comes early**: a vague, generic, or already-solved idea is named as such while changing course is still cheap, not after you have written ten pages.
-- **Nothing is invented**: no fabricated references, no results claimed before you have them. Every literature entry is verified against Crossref, arXiv, or DBLP before it enters your file.
+- **Nothing is invented**: no fabricated references, no results claimed before you have them. A literature entry enters your file only from a record that a scholarly database (Crossref, DBLP, arXiv, Semantic Scholar or OpenAlex) returned in that session, never from the agent's memory.
 - **Your supervisor's rules win**: a `guidelines.md` in your folder overrides any default here, from bringing back a section these rules forbid to turning the one-sentence timeline into a full work plan. `proposal-customize` writes that file with you.
 
 ## What the skills do
@@ -82,7 +82,7 @@ Whichever skill is running, six rules apply:
 | Skill | What it does for you |
 |---|---|
 | `proposal-ideate` | Sharpens the idea you bring through Socratic questions and early literature checks (is this already solved?), then captures the result in a proposal file. It never picks a topic for you. |
-| `proposal-lit-search` | Finds real, relevant literature (DBLP, Crossref, arXiv, OpenCitations, Semantic Scholar, OpenAlex), by topic or by snowballing from papers you already have, and verifies every entry before adding it. |
+| `proposal-lit-search` | Finds real, relevant literature by topic or by snowballing from papers you already have. It searches DBLP, Crossref, arXiv, Semantic Scholar and, with a free key, OpenAlex, follows citations through OpenCitations, and adds only entries one of those databases returned. |
 | `proposal-write` | Turns your material into proposal prose following proven structure and writing rules. Thin material becomes a TODO, never invented filler. |
 | `proposal-import` | Converts an existing proposal (usually a PDF) into the workable format and strips personal data. |
 | `proposal-reverse` | Derives the proposal a finished thesis should have had — for a thesis whose proposal was never filed, or for a supervisor turning a thesis they supervised into an exemplar. Writes the plan the thesis started from, without the results it ended with. |
@@ -102,10 +102,8 @@ Your proposal itself lives in **one self-contained file**: readable text on top,
 ## Quick start
 
 1. Get an AI agent app that works on your computer. [docs/install.md](docs/install.md) lists free and paid ones, such as the ChatGPT desktop app (the free plan works) or the Claude desktop app.
-2. Create a folder for your proposals and open it in the app: in the ChatGPT desktop app as a Codex project, in VS Code with **File › Open Folder**.
-3. **In the Claude desktop app**, skip the prompt below and use the plugin button instead: **Customize › Plugins › Add › Add marketplace**, enter `hutzelmann/thesis-proposal-skills`, choose **Thesis Proposal** and select **Add** ([details](docs/install.md#claude-desktop-app)). Use one route, not both.
-
-   **In every other app**, paste this into the agent's chat. It installs the skills and asks you one question on the way:
+2. Create a folder for your proposals and open it in the app: in the ChatGPT desktop app as a Codex project, in the Claude desktop app as a **Code** tab session on this computer, in VS Code with **File › Open Folder**.
+3. Paste this into the agent's chat; in the Claude desktop app, in the **Code** tab, never the Chat tab ([details](docs/install.md#claude-desktop-app), with the app's plugin button as the other route). It installs the skills and asks you one question on the way:
 
 <!-- install-prompt -->
 ```text
@@ -135,7 +133,7 @@ If a skill misbehaves — a script fails, a rule is applied that should not be, 
 **Update first**, the same way you installed, and try again before anything else:
 
 - installed with the prompt: paste the [install prompt](#quick-start) again;
-- installed with the plugin button: **Check for updates** on the app's plugin page;
+- installed with the plugin button: **Check for updates** in the marketplace's menu, in the app's plugin directory;
 - installed from a terminal: `npx skills update`.
 
 The installer records which version you have, but only GitHub knows the newest one, so updating is cheaper than finding out. It resolves more problems than every other cause combined. What changed between versions, and what a change means for an existing proposal or `guidelines.md`, is in the [changelog](CHANGELOG.md).
