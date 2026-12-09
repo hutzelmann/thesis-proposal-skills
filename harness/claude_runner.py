@@ -179,6 +179,7 @@ import claude_cli
 import codex_cli
 import copilot_cli
 import host_login
+import opencode_cli
 import support
 from account_surfaces import (
     SurfaceLeak,
@@ -1729,7 +1730,8 @@ def turn_texts(events: list[dict]) -> list[str]:
     follow-up, the run's one final text. The three shapes never collide."""
     claude = [e["result"] for e in events
               if e.get("type") == "result" and isinstance(e.get("result"), str)]
-    return claude or codex_cli.turn_texts(events) or copilot_turn_texts(events)
+    return (claude or codex_cli.turn_texts(events) or copilot_turn_texts(events)
+            or opencode_cli.turn_texts(events))
 
 
 def copilot_turn_texts(events: list[dict]) -> list[str]:
@@ -1751,7 +1753,8 @@ def shown_turn_texts(events: list[dict]) -> list[str]:
             shown += [block.get("text") or ""
                       for block in (event.get("message") or {}).get("content") or []
                       if isinstance(block, dict) and block.get("type") == "text"]
-    return turns or codex_cli.shown_turn_texts(events) or copilot_turn_texts(events)
+    return (turns or codex_cli.shown_turn_texts(events) or copilot_turn_texts(events)
+            or opencode_cli.shown_turn_texts(events))
 
 
 def session_id(events: list[dict]) -> str | None:
@@ -1785,6 +1788,8 @@ def follow_up(args: argparse.Namespace, scenario: dict, ws: Path, events: list[d
     conversation and never a follow-up sent to `claude`."""
     followups = scenario.get("followups", ())
     host = host_for(args).name
+    if host == "opencode":  # its run sent every turn on one session (run_opencode)
+        return events
     if followups and host != "claude":
         raise RunnerFailure(f"untested: {args.scenario} sends follow-up turns, which the dev "
                             f"runner resumes on the Claude host only, not on --host {host}",
@@ -2314,13 +2319,19 @@ def run_check_json(ws: Path, proposal: str) -> list[dict]:
         return [{"rule": "check-failed", "message": result.stderr[-300:]}]
 
 
+def ends_turn(event: dict) -> bool:
+    """A turn boundary: a Claude `result` event, or an OpenCode session's idle
+    marker (`opencode_cli.ends_turn`)."""
+    return event.get("type") == "result" or opencode_cli.ends_turn(event)
+
+
 def calls_by_turn(events: list[dict]) -> list[tuple[int, str, dict]]:
     """Every tool call of the run as (turn, tool, input), in order: the turn
     is counted from zero and ends with its `result` event, so a call can be
     placed in the turn that made it."""
     calls, turn = [], 0
     for event in events:
-        if event.get("type") == "result":
+        if ends_turn(event):
             turn += 1
         else:
             calls += [(turn, name, args) for name, args in tool_calls([event])]
@@ -2382,7 +2393,7 @@ def skills_invoked(events: list[dict], after_turns: int = 0) -> list[str]:
     approved ran under its own skill's instructions."""
     seen, turn = [], 0
     for event in events:
-        if event.get("type") == "result":
+        if ends_turn(event):
             turn += 1
         elif turn >= after_turns:
             seen += [str(args["skill"]) for name, args in tool_calls([event])
@@ -2396,8 +2407,7 @@ EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 def first_turn_edits(events: list[dict]) -> list[str]:
     """The files the first turn wrote with an edit tool, by name — a status
     answer that edits anything has acted before any approval."""
-    first = events[:next((i for i, e in enumerate(events) if e.get("type") == "result"),
-                         len(events))]
+    first = events[:next((i for i, e in enumerate(events) if ends_turn(e)), len(events))]
     return sorted({Path(str(args.get("file_path", ""))).name
                    for name, args in tool_calls(first)
                    if name in EDIT_TOOLS and isinstance(args, dict)})
@@ -2871,6 +2881,76 @@ def copilot_label(home: Path | None) -> dict:
             "login_dir": str(home or host_login.home(host_login.COPILOT))}
 
 
+def opencode_isolation(stack: ExitStack, _args: argparse.Namespace) -> opencode_cli.Prepared:
+    """The OpenCode run's scratch home and the harness OpenCode home
+    (add-opencode-dev-runner D2, D3); a refusal is untested."""
+    try:
+        return opencode_cli.isolated_home(stack)
+    except opencode_cli.OpencodeRefused as refused:
+        raise RunnerFailure(refused.message, untested=True) from None
+
+
+def _opencode_failure(message: str, untested: bool, events: list[dict],
+                      billing: str | None) -> RunnerFailure:
+    return RunnerFailure(message, untested=untested, events=events, billing=billing)
+
+
+def opencode_budget(args: argparse.Namespace) -> opencode_cli.Budget:
+    """The batch's list-price budget (add-opencode-dev-runner D4b). A batch
+    is the run's summary log: the lines already in it count against the
+    budget, and the budget is `--go-budget-usd` or 10 % of the week's Go cap
+    of the run's model."""
+    log = getattr(args, "summary_log", None)
+    earlier = parse_events(log.read_text(encoding="utf-8")) if log and log.is_file() else []
+    budget = opencode_cli.batch_budget(args.model, earlier,
+                                       usd=getattr(args, "go_budget_usd", None))
+    # the batch states its budget up front, on every run's stderr as in its summary
+    print(f"OpenCode batch budget: ${budget.list_usd:.2f} at list price, {budget.share:.1%} of "
+          f"the week's Go cap (${budget.week_cap_usd:.2f}, {budget.basis}); earlier runs of "
+          f"this summary log drew {budget.spent_share:.2%}", file=sys.stderr)
+    return budget
+
+
+def run_opencode(ws: Path, request: str, args: argparse.Namespace,
+                 prepared: opencode_cli.Prepared) -> list[dict]:
+    """An OpenCode run (`opencode_cli.run_opencode`): the request and every
+    follow-up on one session, then the after-run checks. An isolation or
+    billing refusal, a served model other than the requested one and a cost
+    above zero are untested (exit 3); a failed prompt, a missing reply and the
+    time limit are runner failures unless the transcript shows an untested
+    cause."""
+    scenario = SCENARIOS[args.scenario]
+    requests = [request, *scenario.get("followups", ())]
+    try:
+        events = opencode_cli.run_opencode(ws, requests, model=args.model, timeout=args.timeout,
+                                           prepared=prepared, scenario=scenario,
+                                           scenario_name=args.scenario,
+                                           codemode=bool(getattr(args, "codemode", False)),
+                                           meters_required=not getattr(args, "no_go_meters",
+                                                                       False),
+                                           budget=opencode_budget(args))
+    except opencode_cli.OpencodeRefused as refused:
+        raise _opencode_failure(refused.message, True, refused.events, refused.billing) from None
+    except opencode_cli.OpencodeRunFailed as failed:
+        problem = opencode_cli.run_problem(failed.events, args.model)
+        if problem and problem[1]:
+            raise _opencode_failure(f"{failed.message}; {problem[0]}", True, failed.events,
+                                    problem[2]) from None
+        raise _opencode_failure(failed.message, False, failed.events, None) from None
+    problem = opencode_cli.run_problem(events, args.model)
+    if problem:
+        raise _opencode_failure(problem[0], problem[1], events, problem[2])
+    return events
+
+
+def opencode_label(prepared: opencode_cli.Prepared | None) -> dict:
+    """Every OpenCode run uses the harness OpenCode home's login (the Go key
+    the operator connected with `host-login opencode`; D3 revised)."""
+    return {"login": LoginSource.HARNESS.value,
+            "login_dir": str(prepared.home if prepared is not None
+                             else host_login.home(host_login.OPENCODE))}
+
+
 # Built here, where the Claude callables live, as lambdas over the module
 # attributes, so every monkeypatch of run_claude, isolated_config and
 # follow_stream keeps working (design Decision 2).
@@ -2903,6 +2983,14 @@ HOSTS: dict[str, Host] = {
         label=lambda home, _isolated: copilot_label(home),
         always_isolated=True,
         workspace_root=lambda: copilot_work_root()),
+    "opencode": Host(
+        name="opencode", skill_dir=opencode_cli.SKILL_DIR,
+        run=lambda ws, request, args, prepared: run_opencode(ws, request, args, prepared),
+        read=lambda events, args: opencode_cli.opencode_read(events, args),
+        isolation=lambda stack, args: opencode_isolation(stack, args),
+        login=host_login.OPENCODE,
+        label=lambda prepared, _isolated: opencode_label(prepared),
+        always_isolated=True),
 }
 # D3(a): the Claude dev judge grades every host's runs, in its own isolation
 JUDGE = JudgeBackend(
@@ -2944,7 +3032,8 @@ def _host_rules(args: argparse.Namespace, host: str, scenario: dict,
          "the Claude host only"),
         (other and not args.rejudge and not model,
          f"--host {host} requires --model: {title} has no default model here"),
-        (other and "/" in model, f"--model {model!r} is provider-qualified; --host {host} takes "
+        (other and host != "opencode" and "/" in model,
+         f"--model {model!r} is provider-qualified; --host {host} takes "
          f"the name {title} serves and passes it on unchanged"),
         (host == "codex" and args.max_budget_usd is not None,
          "--max-budget-usd is refused on --host codex: Codex offers no hard budget cap, and "
@@ -2960,8 +3049,9 @@ def _canary_rules(args: argparse.Namespace, host: str) -> tuple[tuple[bool, str]
     change what it stages."""
     canary = args.scenario == CANARY
     return (
-        (canary and host != "copilot", f"{CANARY} runs on --host copilot only: it confirms the "
-         "sandbox Copilot's prompt mode applies"),
+        (canary and host not in ("copilot", "opencode"),
+         f"{CANARY} runs on --host copilot or --host opencode only: it confirms the "
+         "sandbox Copilot's prompt mode applies, or OpenCode's isolation and Go billing"),
         (canary and args.max_ai_credits is not None
          and args.max_ai_credits != copilot_cli.MIN_AI_CREDITS,
          f"{CANARY} takes exactly --max-ai-credits {copilot_cli.MIN_AI_CREDITS}, the smallest cap "
@@ -3003,6 +3093,27 @@ def _copilot_rules(args: argparse.Namespace, host: str,
     )
 
 
+def _opencode_rules(args: argparse.Namespace, host: str) -> tuple[tuple[bool, str], ...]:
+    """OpenCode's own usage rules (add-opencode-dev-runner D5): a paid
+    `opencode-go/<id>` model and no dollar cap, which OpenCode does not offer."""
+    live = host == "opencode" and not args.rejudge
+    problem = opencode_cli.model_problem(args.model) if live else None
+    return (
+        (problem is not None, problem or ""),
+        (host == "opencode" and args.max_budget_usd is not None,
+         "--max-budget-usd is refused on --host opencode: OpenCode offers no hard budget cap; "
+         "the Go meters are read before and after every run instead"),
+        (host != "opencode" and bool(getattr(args, "codemode", False)),
+         "--codemode applies to --host opencode only: it allows OpenCode's Code Mode tool"),
+        (host != "opencode" and bool(getattr(args, "no_go_meters", False)),
+         "--no-go-meters applies to --host opencode only"),
+        (host != "opencode" and getattr(args, "go_budget_usd", None) is not None,
+         "--go-budget-usd applies to --host opencode only"),
+        (getattr(args, "go_budget_usd", None) is not None and args.go_budget_usd <= 0,
+         "--go-budget-usd must be above zero"),
+    )
+
+
 def usage_problem(args: argparse.Namespace) -> str | None:
     """The first reason the invocation is a usage error (design Decision 3),
     checked before anything is staged or started."""
@@ -3022,6 +3133,7 @@ def usage_problem(args: argparse.Namespace) -> str | None:
          f"{args.scenario} has none ({', '.join(PRECONDITIONED)} do)"),
         *_host_rules(args, host, scenario, model),
         *_copilot_rules(args, host, model),
+        *_opencode_rules(args, host),
         # last, so every other usage error reads the same on every platform; a
         # re-grade takes no lock and starts no Codex or Copilot process
         (host == "copilot" and not args.rejudge and sys.platform == "win32",
@@ -3222,6 +3334,72 @@ def canary_summary(args: argparse.Namespace, events: list[dict],
             "billing": failure.billing if failure else None, "config": "isolated",
             **host.label(None, True), **view.telemetry, **copilot_cli.canary_report(events),
             "workspace": str(ws) if args.keep else None}
+
+
+OPENCODE_CANARY_LABEL = "dev-runner (opencode) canary, not an eval"
+
+
+def _opencode_canary_run(args: argparse.Namespace, ws: Path,
+                         stack: ExitStack) -> tuple[list[dict], RunnerFailure | None]:
+    host, scenario = HOSTS["opencode"], SCENARIOS[opencode_cli.CANARY_FIXTURE_SCENARIO]
+    try:
+        prepared = host.isolation(stack, args)
+        stage(scenario, ws, skill_dir=host.skill_dir)
+        request = opencode_cli.CANARY_REQUEST.format(proposal=scenario["proposal"])
+        events = opencode_cli.run_opencode(ws, [request], model=args.model, timeout=args.timeout,
+                                           prepared=prepared, scenario=scenario,
+                                           scenario_name=CANARY, codemode=args.codemode,
+                                           meters_required=not args.no_go_meters,
+                                           budget=opencode_budget(args))
+        problem = opencode_cli.run_problem(events, args.model)
+        if problem:
+            return events, RunnerFailure(problem[0], untested=problem[1], events=events,
+                                         billing=problem[2])
+        return events, None
+    except RunnerFailure as failure:
+        return failure.events, failure
+    except opencode_cli.OpencodeRefused as refused:
+        return refused.events, RunnerFailure(refused.message, untested=True,
+                                             events=refused.events, billing=refused.billing)
+    except opencode_cli.OpencodeRunFailed as failed:
+        return failed.events, RunnerFailure(failed.message, events=failed.events)
+
+
+def opencode_canary(args: argparse.Namespace) -> int:
+    """`poe dev canary --host opencode --model opencode-go/<id>`
+    (add-opencode-dev-runner D7): `proposal-check` staged with check_report's
+    fixture, a request that asks for the tools and skills the model sees and
+    then the check; it passes only when every canary check holds. Never graded."""
+    ws = new_workspace(HOSTS["opencode"], CANARY)
+    stack = ExitStack()
+    try:
+        events, failure = _opencode_canary_run(args, ws, stack)
+        if events:
+            save_events(events, ws)
+        checks = opencode_cli.canary_checks(events, args.model, ws)
+        failed = [name for name, ok, _ in checks if not ok]
+        status = failure.status if failure else (EXIT_FAIL if failed else EXIT_PASS)
+        view = HOSTS["opencode"].read(events, args)
+        record = opencode_cli.harness_record(events)
+        out = {**_identity(args, view), "host": "opencode", "label": OPENCODE_CANARY_LABEL,
+               **opencode_label(None),
+               "outcome": OUTCOMES[status], "exit_status": status,
+               "why": failure.message if failure else (f"failed: {', '.join(failed)}"
+                                                       if failed else "every canary check held"),
+               "billing": failure.billing if failure else None, "config": "isolated",
+               "checks": {name: f"{'PASS' if ok else 'FAIL'}: {detail}"
+                          for name, ok, detail in checks},
+               "model_reported": opencode_cli.reported_inventory(events),
+               "opencode_tools_reported": opencode_cli.reported_opencode_tools(events),
+               "listings": record.get("listings"), **view.telemetry,
+               "workspace": str(ws) if args.keep else None}
+        emit(out, args.summary_log)
+        print("\n--- chat tail ---\n" + view.final_text[-1500:])
+        return status
+    finally:
+        stack.close()
+        if not args.keep:
+            shutil.rmtree(ws, ignore_errors=True)
 
 
 def copilot_canary(args: argparse.Namespace) -> int:
@@ -3432,7 +3610,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--host", choices=sorted(HOSTS), default="claude",
                         help="the host CLI that runs the model under test (default claude); "
                              "codex runs in the Codex harness home on the ChatGPT plan quota, "
-                             "copilot in the Copilot harness home on the included AI credits")
+                             "copilot in the Copilot harness home on the included AI credits, "
+                             "opencode on a private OpenCode server on the operator's Go plan")
     parser.add_argument("--model", default=None,
                         help="the model under test: an alias or full ID on Claude (default "
                              "haiku); required on Codex and Copilot, passed on unchanged")
@@ -3441,6 +3620,17 @@ def build_parser() -> argparse.ArgumentParser:
                         help="codex or copilot only: the reasoning effort to request, from the "
                              "host's own levels; Codex's served one is checked after the run, "
                              "Copilot's must be one its model listing reports")
+    parser.add_argument("--no-go-meters", action="store_true",
+                        help="opencode only, the documented path for the key-only harness home: "
+                             "accept a run whose Go meters cannot be read (they need an OpenCode "
+                             "Console connection); the batch budget and every other billing "
+                             "check stay")
+    parser.add_argument("--go-budget-usd", type=float, default=None, metavar="USD",
+                        help="opencode only: the batch's list-price budget (the batch is the "
+                             "--summary-log); default 10%% of the week's Go cap of the model")
+    parser.add_argument("--codemode", action="store_true",
+                        help="opencode only: leave OpenCode's Code Mode tool (`execute`) "
+                             "allowed, as a default install has it; every other deny stays")
     parser.add_argument("--max-ai-credits", type=int, default=None, metavar="N",
                         help="copilot only, required: the client's soft AI-credit cap for the "
                              f"run, at least {copilot_cli.MIN_AI_CREDITS}")
@@ -3506,7 +3696,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.preflight_only:
             return preflight_only(args)
         if args.scenario == CANARY:
-            return copilot_canary(args)
+            return opencode_canary(args) if args.host == "opencode" else copilot_canary(args)
         scenario = SCENARIOS[args.scenario]
         if scenario.get("install"):  # no rubric twin, so no judge reaches here
             return run_install_probe(args, scenario)

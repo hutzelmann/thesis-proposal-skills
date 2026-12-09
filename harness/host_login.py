@@ -229,11 +229,18 @@ X8_CAVEAT = "Whether this logs out your other ChatGPT sessions is unverified (X8
 # the token file, never a client login (add-copilot-dev-runner Decision 3).
 NO_REVOCATION_CHECK = True
 COPILOT_NOT_AFFECTED = "Your own Copilot login is not affected"
+# OpenCode's harness login is a key in the home's own database: its login and
+# logout touch only that database, never the operator's OpenCode
+# (add-opencode-dev-runner D3, revised), so like Copilot it has no
+# revocation check to pass
+OPENCODE_NO_REVOCATION_CHECK = True
+OPENCODE_NOT_AFFECTED = "Your own OpenCode login is not affected"
 # per client: the not-affected sentence, the caveat, and the name of its pass
 # flag (read at call time, so a flip or a test's monkeypatch takes effect)
 NOTES = {"claude": (NOT_AFFECTED, L3_CAVEAT, "L3_PASSED"),
          "codex": (CODEX_NOT_AFFECTED, X8_CAVEAT, "X8_PASSED"),
-         "copilot": (COPILOT_NOT_AFFECTED, None, "NO_REVOCATION_CHECK")}
+         "copilot": (COPILOT_NOT_AFFECTED, None, "NO_REVOCATION_CHECK"),
+         "opencode": (OPENCODE_NOT_AFFECTED, None, "OPENCODE_NO_REVOCATION_CHECK")}
 
 # The Codex run lock (design Decision 7): judgment, not a host constant. Runs
 # are serial by design, and a waiter is a second invocation the operator
@@ -252,8 +259,12 @@ PR_SET_PDEATHSIG = 1
 # The 1.0.91 V-pass found no variable the Copilot shell tool exports to its
 # commands (add-copilot-dev-runner design, Facts at 1.0.91), so the set is
 # unchanged for Copilot.
+# OpenCode sets OPENCODE_SESSION_ID for the commands a session runs, and
+# OpenChamber OPENCHAMBER_AGENT_TOOL_TOKEN for its agents (both seen in an
+# OpenChamber agent's shell, 2026-11-21; add-opencode-dev-runner D10).
 AGENT_MARKERS = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
-                 "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED")
+                 "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED",
+                 "OPENCODE_SESSION_ID", "OPENCHAMBER_AGENT_TOOL_TOKEN")
 
 # The only fields of `claude auth status --json` the harness reads; the email
 # and organization it also reports never leave `read_status`.
@@ -320,6 +331,9 @@ class HostLogin:
     strip_names: frozenset[str] = frozenset()
     home_env: Callable[[PurePath], Mapping[str, str]] | None = None
     dynamic_seed: Callable[[Path], Mapping[str, str]] | None = None
+    # OpenCode: the logout deletes these home-relative paths instead of
+    # running a client logout (the key lives only in the home's database)
+    logout_files: tuple[str, ...] = ()
 
     def child_vars(self, config: PurePath) -> dict[str, str]:
         """What the harness itself sets in every child of this client, replacing
@@ -719,7 +733,73 @@ COPILOT = HostLogin(
     home_env=copilot_home_env,
     dynamic_seed=_settings_seed,
 )
-RECORDS: Mapping[str, HostLogin] = {"claude": CLAUDE, "codex": CODEX, "copilot": COPILOT}
+
+# ---------- the OpenCode record (add-opencode-dev-runner D3, revised) ----------------
+# The home holds one directory per XDG base and a scratch HOME; the key lives in
+# the database under data/, which nothing but this home holds and the harness
+# never opens.
+OPENCODE_DIRS = {"HOME": "home", "XDG_CONFIG_HOME": "config", "XDG_DATA_HOME": "data",
+                 "XDG_STATE_HOME": "state", "XDG_CACHE_HOME": "cache"}
+OPENCODE_DATA = "data"
+OPENCODE_DB = "data/opencode/opencode.db"
+OPENCODE_CONFIG = "config/opencode/opencode.json"
+# what the login's own private server loads: no MCP server, no update check, no
+# provider but OpenCode's own integrations (the Go key is connected through them)
+OPENCODE_LOGIN_CONFIG = json.dumps({
+    "$schema": "https://opencode.ai/config.json", "update": "disable", "snapshots": False,
+    "policies": [{"action": "mcp.use", "resource": "*", "effect": "deny"}],
+}, indent=2) + "\n"
+# entries that would reach every run of the home: global skills, agents,
+# commands, plugins and instructions, in either spelling OpenCode reads
+OPENCODE_FORBIDDEN = (
+    *(f"config/opencode/{entry}" for entry in (
+        "skills/*", "skill/*", "agents/*", "agent/*", "commands/*", "command/*",
+        "plugins/*", "plugin/*", "AGENTS.md", "opencode.jsonc")),
+    "home/.claude/*", "home/.agents/*", "home/.config/*")
+
+
+def opencode_home_env(home_dir: PurePath) -> dict[str, str]:
+    """HOME and the XDG base directories inside the OpenCode home."""
+    return {name: str(home_dir / rel) for name, rel in OPENCODE_DIRS.items()}
+
+
+OPENCODE = HostLogin(
+    name="opencode",
+    binary="opencode",
+    # OpenCode has no single home variable: the data directory, which holds the
+    # database, stands for it, and `home_env` sets all five (the value here is
+    # replaced by `home_env`'s)
+    home_var="XDG_DATA_HOME",
+    # OpenCode's own API-key login, on a private server (never a shared
+    # background one); the operator picks OpenCode Go and pastes the key
+    login_argv=("auth", "login", "--standalone"),
+    status_argv=(),
+    logout_argv=(),
+    admitted=CLAUDE_ADMITTED - {LONG_LIVED_TOKEN},
+    admitted_prefixes=("LC_",),
+    login_strip_prefixes=("OPENCODE", "OPENCHAMBER_", "ANTHROPIC_", "OPENAI_", "OPENROUTER_",
+                          "CLAUDE_CODE_", "CODEX_", "COPILOT_", "GITHUB_", "GH_"),
+    seed={OPENCODE_CONFIG: OPENCODE_LOGIN_CONFIG,
+          **{f"{rel}/": "" for rel in OPENCODE_DIRS.values()}},
+    forbidden=OPENCODE_FORBIDDEN,
+    plugin_record=None,
+    fixed_env={},
+    profile=None,
+    credentials=OPENCODE_DB,
+    failure=re.compile(r"\bunauthori[sz]ed\b|invalid (?:api )?key|authentication",
+                       re.IGNORECASE),
+    strip_suffixes=("_API_KEY", "_TOKEN"),
+    # logins, logouts and resets take the run lock, but OpenCode runs do not
+    # take it yet: a logout during a run pulls its data directory away
+    # (add-opencode-dev-runner design, Risks)
+    run_locked=True,
+    login_in_status=False,
+    status_command=lambda args, environ: cmd_status_opencode(args, environ),
+    home_env=opencode_home_env,
+    logout_files=(OPENCODE_DATA,),
+)
+RECORDS: Mapping[str, HostLogin] = {"claude": CLAUDE, "codex": CODEX, "copilot": COPILOT,
+                                    "opencode": OPENCODE}
 LOGIN_FAILURE = CLAUDE.failure
 
 
@@ -964,11 +1044,13 @@ def _within(path: Path, other: Path) -> bool:
 
 
 def _client_dirs(environ: Mapping[str, str], user: Path) -> list[Path]:
-    """Every client's own configuration directory: Claude's, Codex's and
-    Copilot's (`~/.copilot`, `~/.config/github-copilot`), and those an
-    inherited configuration variable names."""
+    """Every client's own configuration directory: Claude's, Codex's,
+    Copilot's (`~/.copilot`, `~/.config/github-copilot`) and OpenCode's
+    (`~/.config/opencode`; its data directory is not listed, since OpenCode's
+    own worktrees, this repository's among them, can live inside it), and
+    those an inherited configuration variable names."""
     dirs = [user / ".claude", user / ".codex", user / ".copilot",
-            user / ".config" / "github-copilot"]
+            user / ".config" / "github-copilot", user / ".config" / "opencode"]
     return dirs + [Path(environ[name]) for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME",
                                                     "COPILOT_HOME") if environ.get(name)]
 
@@ -1909,7 +1991,21 @@ def client_lock(record: HostLogin, home_dir: Path) -> Iterator[None]:
         yield
 
 
+def _delete_login_files(record: HostLogin, home_dir: Path) -> int:
+    """OpenCode's logout: delete the home-relative paths that hold the login
+    (its data directory, with the database and so the key), nothing else."""
+    for rel in record.logout_files:
+        path = home_dir / rel
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
+    return 0
+
+
 def _logout(record: HostLogin, home_dir: Path, environ: Mapping[str, str]) -> int:
+    if record.logout_files:
+        return _delete_login_files(record, home_dir)
     code, _ = run_client([record.binary, *record.logout_argv],
                          login_env(record, home_dir, environ), interactive=False, cwd=home_dir,
                          stop_signal=record.stop_signal)
@@ -2060,6 +2156,11 @@ def cmd_logout(record: HostLogin, _args: argparse.Namespace,
     with client_lock(record, home_dir):
         logout_note(record.name)
         code = _logout(record, home_dir, environ)
+    if record.logout_files:
+        print(f"host-logout: deleted {', '.join(record.logout_files)} in {home_dir}, which held "
+              "the login; the home keeps its marker and settings. The key itself stays valid "
+              "until you revoke it in the OpenCode Console.")
+        return EXIT_READY
     print(f"host-logout: the client's logout exited {code}; the home keeps its marker and "
           "settings")
     return EXIT_READY if code == 0 else EXIT_NOT_READY
@@ -2357,6 +2458,25 @@ def cmd_status_copilot(args: argparse.Namespace, environ: Mapping[str, str]) -> 
     lines, found = copilot_cli.status(home_dir, environ, models=getattr(args, "models", False),
                                       no_token=getattr(args, "no_token", False),
                                       run_probes=problem is None)
+    for key, value in lines.items():
+        print(f"{key}: {value}")
+    problem = problem or found
+    if problem:
+        print(refusal(problem), file=sys.stderr)
+        return EXIT_NOT_READY
+    return EXIT_READY
+
+
+def cmd_status_opencode(_args: argparse.Namespace, environ: Mapping[str, str]) -> int:
+    """`status opencode`: the home, the CLI and the login from a private
+    server on the home (`opencode_cli.status`), with no model call and no key
+    or label printed. Exit 0 ready, 3 not ready."""
+    import opencode_cli  # deferred: opencode_cli imports this module
+
+    root = state_root(environ)
+    home_dir = root / "hosts" / OPENCODE.name
+    problem = check_location(root, environ, record=OPENCODE)
+    lines, found = opencode_cli.status(home_dir, run_probes=problem is None)
     for key, value in lines.items():
         print(f"{key}: {value}")
     problem = problem or found

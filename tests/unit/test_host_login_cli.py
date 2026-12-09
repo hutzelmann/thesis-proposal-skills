@@ -136,7 +136,8 @@ def test_login_refuses_inside_an_agent_session(marker, state, monkeypatch, capsy
 def test_the_agent_markers_are_the_known_session_variables():
     assert set(AGENT_MARKERS) == {"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
                                   "CLAUDE_CODE_SESSION_ID", "CODEX_SANDBOX",
-                                  "CODEX_SANDBOX_NETWORK_DISABLED"}
+                                  "CODEX_SANDBOX_NETWORK_DISABLED",
+                                  "OPENCODE_SESSION_ID", "OPENCHAMBER_AGENT_TOOL_TOKEN"}
 
 
 @pytest.mark.usefixtures("state")

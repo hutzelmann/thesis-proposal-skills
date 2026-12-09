@@ -154,6 +154,35 @@ def test_a_codex_run_is_held_to_the_same_paper_verdict():
     assert "never read" in why
 
 
+def opencode_message(*parts: dict, kind: str = "opencode.message") -> dict:
+    return {"type": kind, "message": {"type": "assistant", "content": list(parts)}}
+
+
+def test_tool_result_text_and_assistant_text_read_an_opencode_run():
+    """Recorded 2026-11-22: GLM-5.3 on OpenCode read the slice with its `read` tool, whose
+    result 2.2.5 stores as text blocks under `state.content`; the verdict said "never read"."""
+    read = {"type": "tool", "name": "read", "state": {
+        "status": "completed", "input": {"path": "quieter-pagers.txt"},
+        "content": [{"type": "text", "text": "the slice"}]}}
+    events = [
+        {"type": "opencode.harness"},
+        {"type": "opencode.message", "message": {"type": "user", "content": [
+            {"type": "text", "text": "my request"}]}},
+        opencode_message({"type": "text", "text": "I read the Abstract."}, read),
+        opencode_message({"type": "tool", "name": "shell", "state": {"output": "old shape"}}),
+        opencode_message({"type": "text", "text": "helper chat"},
+                         {"type": "tool", "name": "read", "state": {"content": "helper read"}},
+                         kind="opencode.child_message"),
+        {"type": "opencode.message", "message": {"type": "idle"}},
+    ]
+    seen = tool_result_text(events)
+    assert all(text in seen for text in ("the slice", "old shape", "helper read"))
+    assert "my request" not in seen
+    assert "I read the Abstract." not in seen
+    said = assistant_text(events)
+    assert said == "I read the Abstract."  # a helper's text never reaches the student
+
+
 def test_assistant_text_reads_a_codex_runs_every_message():
     events = [{"type": "item.completed", "item": {"type": "agent_message", "text": "first"}},
               {"type": "item.completed", "item": {"type": "command_execution", "command": "x"}},

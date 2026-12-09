@@ -68,6 +68,7 @@ from pathlib import Path, PurePosixPath
 import codex_cli
 import copilot_cli
 import host_login
+import opencode_cli
 from account_surfaces import (
     PINNED_SETTINGS,
     SETTINGS_FILE,
@@ -302,7 +303,8 @@ def tool_calls(events: list[dict]) -> list[tuple[str, dict]]:
         for block in event.get("message", {}).get("content", []) or []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 calls.append((block.get("name", ""), block.get("input") or {}))
-    return calls + codex_cli.codex_tool_calls(events) + copilot_cli.copilot_tool_calls(events)
+    return (calls + codex_cli.codex_tool_calls(events) + copilot_cli.copilot_tool_calls(events)
+            + opencode_cli.opencode_tool_calls(events))
 
 
 def result_event(events: list[dict]) -> dict:

@@ -288,3 +288,27 @@ output = 10000
 [tasks.persona]
 input = 50000
 output = 4000
+
+# The OpenCode dev runner's paid Go allowlist (add-opencode-dev-runner D5): the
+# only models `--host opencode` runs, as `opencode-go/<id>`. Dev-runner evidence
+# only, never matrix input, so no roster row and no price here: OpenCode's own
+# catalog prices them. Free and contributor Go models (some train on prompts)
+# are never added.
+[opencode_go]
+paid = ["kimi-k3.1-pro", "qwen4-max", "gemini-4-argon", "minimax-m3.1-flash",
+        "deepseek-v4.1-flash", "mimo-v2.6-pro", "glm-5.3"]
+# Each paid model's Go monthly usage in list dollars (`go.monthly_usage.go` of
+# https://opencode.ai/inference/go/v1/models, read 2026-11-21): the batch budget's
+# fallback when that public list cannot be read (add-opencode-dev-runner D4b).
+# GLM-5.3 read $500 on 2026-11-21, a boost announced to run until 2026-11-22 and
+# expired since; no regular figure is recorded, so the fallback is the smallest
+# figure recorded here ($15), which can only make the default budget smaller.
+# Replace it with the live list's figure once read.
+[opencode_go.monthly_usd]
+"kimi-k3.1-pro" = 15
+"qwen4-max" = 15
+"gemini-4-argon" = 30
+"minimax-m3.1-flash" = 20
+"deepseek-v4.1-flash" = 100
+"mimo-v2.6-pro" = 15
+"glm-5.3" = 15

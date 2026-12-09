@@ -111,14 +111,15 @@ def write_draft(ws: Path) -> None:
 # ---------- the default host -----------------------------------------------------------
 
 
-def test_the_hosts_are_claude_codex_and_copilot():
-    assert set(HOSTS) == {"claude", "codex", "copilot"}
+def test_the_hosts_are_claude_codex_copilot_and_opencode():
+    assert set(HOSTS) == {"claude", "codex", "copilot", "opencode"}
     assert HOSTS["claude"].skill_dir == (".claude", "skills")
     assert HOSTS["codex"].skill_dir == (".agents", "skills")
     assert HOSTS["copilot"].skill_dir == (".agents", "skills")
     assert HOSTS["claude"].login is CLAUDE
     assert HOSTS["codex"].login is CODEX
     assert HOSTS["copilot"].login is host_login.COPILOT
+    assert HOSTS["opencode"].login is host_login.OPENCODE
     assert HOSTS["copilot"].always_isolated
     assert HOSTS["copilot"].run_label == "dev-runner (copilot), not comparable to matrix"
     assert claude_runner.host_for(argparse.Namespace()) is HOSTS["claude"]

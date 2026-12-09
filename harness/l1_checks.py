@@ -3775,8 +3775,32 @@ def _copilot_results(event: dict) -> list[str]:
     return [content] if isinstance(content, str) else []
 
 
+def _opencode_results(event: dict) -> list[str]:
+    """An OpenCode stored assistant message, the run's or a helper's: each tool
+    part's result, which 2.2.5 keeps as text blocks under `state.content` (an
+    older shape under `state.output`). Without this reader every OpenCode run
+    read as having read nothing (found 2026-11-22: GLM's paper read, failed as
+    never read)."""
+    message = event.get("message") or {}
+    parts = []
+    for part in message.get("content") or [] if message.get("type") == "assistant" else []:
+        if not (isinstance(part, dict) and part.get("type") == "tool"):
+            continue
+        state = part.get("state") or {}
+        content = state.get("content")
+        if isinstance(content, str):
+            parts.append(content)
+        elif isinstance(content, list):
+            parts += [b.get("text") or "" for b in content if isinstance(b, dict)]
+        if isinstance(state.get("output"), str):
+            parts.append(state["output"])
+    return parts
+
+
 _RESULT_READERS = {"user": _claude_results, "item.completed": _codex_results,
-                   "tool.execution_complete": _copilot_results}
+                   "tool.execution_complete": _copilot_results,
+                   "opencode.message": _opencode_results,
+                   "opencode.child_message": _opencode_results}
 
 
 def tool_result_text(events: list[dict]) -> str:
@@ -3795,12 +3819,15 @@ def assistant_text(events: list[dict]) -> str:
     message the result event carries. A run that says which sections it reads
     before reading them says it to the student all the same; a 2026-10-05 sonnet
     run did exactly that and failed against the final message alone. Reads the
-    Claude stream and a Codex one's agent messages."""
+    Claude stream, a Codex one's agent messages and an OpenCode run's own
+    assistant messages (a helper's text never reaches the student)."""
     shown = []
     for event in events:
-        if event.get("type") == "assistant":
+        message = event.get("message") or {}
+        if event.get("type") == "assistant" or (event.get("type") == "opencode.message"
+                                                and message.get("type") == "assistant"):
             shown += [block.get("text") or ""
-                      for block in (event.get("message") or {}).get("content") or []
+                      for block in message.get("content") or []
                       if isinstance(block, dict) and block.get("type") == "text"]
         elif event.get("type") == "item.completed":
             item = event.get("item") or {}

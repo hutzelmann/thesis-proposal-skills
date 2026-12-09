@@ -89,6 +89,10 @@ uv run poe dev canary --host copilot --model <id> --max-ai-credits 30   # the Co
 uv run poe host-login copilot [--reset | --clear-stop]   # the user only, interactive: the harness's Copilot token file; --clear-stop lifts a recorded stop and gives the go (one canary, then one skill run)
 uv run poe host-status copilot [--models | --no-token]   # Copilot token, CLI version, sandbox tools, raw quota snapshot, stop, go; no model call (agents may run it)
 uv run poe host-logout copilot     # the user only: delete the harness's Copilot token file
+uv run poe dev <scenario> --host opencode --model opencode-go/<id> --no-go-meters [--go-budget-usd <USD>] [--codemode]   # the real OpenCode CLI on the Go plan's allowance, in the harness's own key-only OpenCode home (no meters there, hence --no-go-meters); the batch (one --summary-log) stops at its list-price budget, default 10 % of the week's Go cap; a run without --summary-log gets a fresh budget each time; never a matrix input
+uv run poe host-login opencode [--reset]   # the user only, interactive: OpenCode's own login in the harness's OpenCode home; pick OpenCode Go, paste the key
+uv run poe host-status opencode    # OpenCode home, CLI version, connections by ID and method, Go models and meters; no model call, no key (agents may run it)
+uv run poe host-logout opencode    # the user only: delete the harness's OpenCode database
 ```
 
 The first Codex model call after any `host-login codex` needs the user's explicit go, like a metered run: it draws the plan quota the operator shares with their own ChatGPT use.

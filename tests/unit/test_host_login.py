@@ -1770,7 +1770,7 @@ def test_the_copilot_record_keeps_claude_and_codex_unchanged():
     assert (CLAUDE.credential, CLAUDE.token_env) == ("client-login", None)
     assert (host_login.CODEX.credential, host_login.CODEX.token_env) == ("client-login", None)
     assert (COPILOT.credential, COPILOT.token_env) == ("token-file", "COPILOT_GITHUB_TOKEN")
-    assert set(host_login.RECORDS) == {"claude", "codex", "copilot"}
+    assert set(host_login.RECORDS) == {"claude", "codex", "copilot", "opencode"}
     assert COPILOT.stripped("BASH_ENV")
     assert COPILOT.stripped("SSH_AUTH_SOCK")
     assert not COPILOT.stripped("BASH_ENVX")
