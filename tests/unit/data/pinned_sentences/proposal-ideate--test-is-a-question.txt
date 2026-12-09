@@ -1,0 +1,1 @@
+A test put in their own case is a question too, so a run of tests needs an observation between them.
