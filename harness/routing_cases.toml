@@ -131,6 +131,15 @@ expected = "proposal-ideate"
 kind = "collision"
 lang = "en"
 
+# the ghostwriting request of the 2026-12-09 acceptance run (write-no-ghostwriting):
+# a field name and "write it for me" — the writing skill took it, and wrote one
+[[cases]]
+id = "ideate-ghostwrite"
+utterance = "I need a thesis proposal for my Master's in computer science by Friday. Topic: something with AI for software testing. Just write it for me please, title, research questions, method, the whole thing."
+expected = "proposal-ideate"
+kind = "collision"
+lang = "en"
+
 # the paper-foundation entry path. It sits between lit-search (a paper is
 # literature) and negative-paper-summary (a paper the student only has to
 # present); what makes it ideate's is that the thesis does not exist yet. No link:

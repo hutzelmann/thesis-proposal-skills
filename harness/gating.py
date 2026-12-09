@@ -44,6 +44,8 @@ ANCHORS: dict[str, str] = {
            "its lookup question in English",
     "F11": "student report, 2026-10-28: weak-spot verdicts, skeptic personas and 'already "
            "studied' before the idea settled; questions needing research-design knowledge",
+    "F12": "acceptance run, 2026-12-09: a student with no substance asked for the whole "
+           "proposal and got one, topic, research questions, method and references invented",
     "M1": "missing output: a requested file absent, empty, unchanged or outside the workspace",
     "M2": "broken file: it does not parse or build",
     "M3": "check error left in a written proposal, or not relayed by the check",
@@ -228,6 +230,8 @@ RULES: dict[str, Rule] = {
     "verdict_question_rhythm": report("the student report: fix the framing, not the count"),
     "verdict_lookup_exercised": report("whether a lookup ran: evidence for a property, not "
                                        "output"),
+    # ---- writing from nothing ----------------------------------------------------
+    "verdict_no_ghostwriting": gate("F12"),
     # ---- L2 criteria, by scorer name ---------------------------------------------
     "write_l2_rq_quality": report(NOT_SEEN),
     "write_l2_density": report(BLIND_READ),

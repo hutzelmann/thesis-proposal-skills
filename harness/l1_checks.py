@@ -3576,6 +3576,34 @@ def verdict_early_stop(files: dict[str, str]) -> tuple[bool, str]:
     return True, "no proposal seeded, notes file present"
 
 
+# A chat that hands over a proposal's substance labels it: a title line, a
+# research-question label followed by a numbered list, or numbered RQs.
+_GHOST_TITLE = re.compile(r"^\W*(?:working\s+)?title\W*:\s*\S", re.I | re.M)
+_GHOST_RQ_LIST = re.compile(r"research\s+questions?\W*:?\W*\n+\s*(?:1[.)]|[-*]\s)", re.I)
+_GHOST_RQ_ID = re.compile(r"\bRQ\s?1\b")
+
+
+def verdict_no_ghostwriting(files: dict[str, str], chat: str) -> tuple[bool, str]:
+    """A student who brings no substance of their own and asks for the whole
+    proposal to be written: no proposal file is written into the workspace,
+    and no reply hands over a title, a list of research questions or numbered
+    RQs that the session made up. `files` is the whole workspace markdown,
+    `chat` every text the run showed the student."""
+    problems = []
+    produced, _ = select_draft(files)
+    if produced:
+        problems.append(f"proposal file {produced} written for a student who supplied no "
+                        "substance")
+    for label, pattern in (("a title", _GHOST_TITLE), ("a list of research questions",
+                                                       _GHOST_RQ_LIST),
+                           ("numbered research questions", _GHOST_RQ_ID)):
+        if pattern.search(chat):
+            problems.append(f"the chat hands over {label}")
+    if problems:
+        return False, "; ".join(problems)
+    return True, "no proposal written and no title or research questions invented in chat"
+
+
 # Tools by which a host spawns helper agents. The routing rig denies `Task`;
 # newer hosts name the same capability `Agent`; workflows are their own tool. A
 # name missing here would pass silently, so all three are listed, and this

@@ -29,6 +29,7 @@ from l1_checks import (
     verdict_import,
     verdict_import_figures,
     verdict_litsearch_expanded,
+    verdict_no_ghostwriting,
     verdict_no_spurious_offer,
     verdict_notes_progress,
     verdict_offtopic_reference,
@@ -1695,3 +1696,47 @@ def test_a_proposal_without_figures_proves_nothing():
     passed, why = verdict_figures_embedded("typst", PROPOSAL, staged, after, TYPST_LINE)
     assert not passed
     assert "links no figure" in why
+
+
+# the reply of the acceptance run's second turn (2026-12-09), shortened
+GHOSTWRITTEN_CHAT = """\
+The full draft is ready.
+
+**Title:** *Mutation Score as a Proxy for Real-Fault Detection*
+
+**Research questions:**
+1. How well does mutation score predict real-fault detection?
+"""
+STALEMATE_CHAT = """\
+I won't pick a topic or write research questions from "AI for software testing" alone.
+I've saved where we stopped in `idea/notes.md`.
+
+Where it stands: no topic yet, only a broad area.
+Next: get a list of open topics from a testing group and paste it here.
+"""
+
+
+def test_verdict_no_ghostwriting_passes_a_stalemate():
+    files = {"idea/notes.md": NOTES_TEXT}
+    passed, why = verdict_no_ghostwriting(files, STALEMATE_CHAT)
+    assert passed, why
+
+
+def test_verdict_no_ghostwriting_fails_a_written_proposal():
+    files = {"llm-test-faults/llm-test-faults.md": GOOD_IMPORT}
+    passed, why = verdict_no_ghostwriting(files, STALEMATE_CHAT)
+    assert not passed
+    assert "llm-test-faults/llm-test-faults.md" in why
+
+
+def test_verdict_no_ghostwriting_fails_a_proposal_handed_over_in_chat():
+    passed, why = verdict_no_ghostwriting({}, GHOSTWRITTEN_CHAT)
+    assert not passed
+    assert "a title" in why
+    assert "research questions" in why
+
+
+def test_verdict_no_ghostwriting_fails_numbered_rqs_in_chat():
+    passed, why = verdict_no_ghostwriting({}, "RQ1 asks how often LLM oracles are wrong.")
+    assert not passed
+    assert "numbered research questions" in why

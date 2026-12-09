@@ -28,6 +28,7 @@ Reviews and supervisor feedback now speak of what must be resolved before the th
 
 ### Fixed
 
+- A student who asks for a whole proposal without bringing a topic of their own no longer gets one invented for them: the writing skill hands over to developing the idea, or names the stalemate with concrete next steps. ([write-no-ghostwriting](openspec/changes/archive/2026-12-09-write-no-ghostwriting/))
 - The install guide's Claude desktop recipe names the app version it was verified with. ([claude-desktop-version-stamp](openspec/changes/archive/2026-11-22-claude-desktop-version-stamp/))
 - Skills no longer show a failed command just because your workspace has no `guidelines.md`; they look for it in a folder listing. ([guidelines-presence-by-listing](openspec/changes/archive/2026-11-22-guidelines-presence-by-listing/))
 - Supervisor feedback and imports no longer show the mechanical check as a failed command when the submission has errors: they read the errors from the check's report, which now can exit 0 once it is printed (`check.py --exit-zero`). ([check-report-mode](openspec/changes/archive/2026-11-22-check-report-mode/))
