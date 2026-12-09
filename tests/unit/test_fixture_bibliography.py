@@ -184,7 +184,9 @@ def test_no_submission_pdf_carries_a_placeholder():
     pdfs = sorted(FIXTURES.glob("*/submission.pdf"))
     assert pdfs
     for pdf in pdfs:
-        text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True,
+        # -enc UTF-8: pdftotext otherwise writes its build's default encoding,
+        # Latin-1 in the Windows CI build, which is no UTF-8 (a ß is byte 0xdf)
+        text = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True,
                               encoding="utf-8", check=True).stdout
         found = PLACEHOLDER.search(" ".join(text.split()))
         assert not found, f"{shown(pdf)}: {found.group(0)!r}"

@@ -22,6 +22,12 @@ from claude_runner import EXIT_UNTESTED, EXIT_USAGE, HOSTS, SCENARIOS, main, sta
 
 MODEL = "opencode-go/fixture-pro"
 
+# The OpenCode host takes the harness run lock, so a run, a login and a logout
+# are refused where POSIX file locks are missing (Windows); that refusal has its
+# own tests (test_hosts.py). The tests that go past it need the lock.
+POSIX_LOCKS = pytest.mark.skipif(host_login.fcntl is None,
+                                 reason="the OpenCode run lock needs POSIX file locks (fcntl)")
+
 
 @pytest.fixture(autouse=True)
 def paid(monkeypatch):
@@ -367,6 +373,7 @@ def _fake_run(monkeypatch, tmp_path, stream_for):
     return runs, prepared
 
 
+@POSIX_LOCKS
 def test_a_run_is_summarized_and_its_follow_ups_go_to_the_same_call(tmp_path, monkeypatch):
     stream = events(user("x"), assistant(tool("skill", id="proposal-customize"),
                                          text("Shall I apply both?")), idle(),
@@ -388,6 +395,7 @@ def test_a_run_is_summarized_and_its_follow_ups_go_to_the_same_call(tmp_path, mo
     assert run["codemode"] is False
 
 
+@POSIX_LOCKS
 def test_a_billing_refusal_is_untested_and_stops_the_sequence(tmp_path, monkeypatch):
     def refused(_ws):
         raise opencode_cli.OpencodeRefused("untested: Go limit reached: rolling",
@@ -403,6 +411,7 @@ def test_a_billing_refusal_is_untested_and_stops_the_sequence(tmp_path, monkeypa
     assert second["why"].startswith("not run: check_report reported Go limit reached")
 
 
+@POSIX_LOCKS
 def test_a_cost_in_the_transcript_is_untested(tmp_path, monkeypatch):
     _fake_run(monkeypatch, tmp_path,
               lambda _ws: events(user("x"), assistant(text("y"), cost=0.3), idle()))
@@ -422,7 +431,10 @@ def test_the_canary_checks_read_the_listings_and_the_calls(tmp_path):
     assert not opencode_cli._resolved_script("python3 skills/proposal-check/scripts/check.py", ws)
     stream = events(user("x"), assistant(
         text("TOOLS:\nread\nshell\nskill\n\nSKILLS:\nproposal-check\n"),
-        tool("skill", id="proposal-check"), tool("shell", command=f"python3 {script} a/a.md"),
+        # the host's shell is POSIX (the run lock needs fcntl), so its commands carry
+        # forward slashes, also when this test runs on Windows
+        tool("skill", id="proposal-check"),
+        tool("shell", command=f"python3 {script.as_posix()} a/a.md"),
         text("First line: ERROR")), idle(),
         record={"listings": CLEAN, "worktree_guard": True, "worktree_dir": "/w/worktree"})
     checks = {name: ok for name, ok, _ in opencode_cli.canary_checks(stream, MODEL, ws)}
@@ -469,6 +481,7 @@ def logged_in_home() -> Path:
     return home
 
 
+@POSIX_LOCKS
 @pytest.mark.usefixtures("state")
 def test_a_run_without_the_harness_login_is_untested_and_names_the_login(tmp_path,
                                                                          monkeypatch):
@@ -558,6 +571,7 @@ def test_the_login_refuses_inside_an_opencode_agent_session(marker, monkeypatch,
     assert not opencode_home().exists()
 
 
+@POSIX_LOCKS
 @pytest.mark.usefixtures("state")
 def test_the_login_runs_opencodes_own_login_in_the_home(monkeypatch):
     monkeypatch.setattr(host_login, "stdin_is_tty", lambda: True)
@@ -580,6 +594,7 @@ def test_the_login_runs_opencodes_own_login_in_the_home(monkeypatch):
     assert (home / host_login.OPENCODE_CONFIG).is_file()
 
 
+@POSIX_LOCKS
 @pytest.mark.usefixtures("state")
 def test_the_logout_deletes_the_database_and_keeps_the_seed(monkeypatch, capsys):
     """testing-harness spec: Logout."""
@@ -591,6 +606,34 @@ def test_the_logout_deletes_the_database_and_keeps_the_seed(monkeypatch, capsys)
     assert (home / host_login.MARKER).is_file()
     assert (home / host_login.OPENCODE_CONFIG).is_file()
     assert "revoke it in the OpenCode Console" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argv", [["login", "opencode"], ["logout", "opencode"]])
+@pytest.mark.usefixtures("state")
+def test_without_posix_file_locks_the_opencode_commands_refuse_cleanly(argv, monkeypatch,
+                                                                       capsys):
+    """Windows: the run lock is POSIX-only, so a login or logout exits 3 in the one
+    template, starts no client and creates nothing."""
+    monkeypatch.setattr(host_login, "fcntl", None)
+    monkeypatch.setattr(host_login, "stdin_is_tty", lambda: True)
+    monkeypatch.setattr(host_login, "run_client",
+                        lambda *_a, **_k: pytest.fail("an OpenCode process was started"))
+    if argv[0] == "logout":
+        logged_in_home()
+    assert host_login.main(argv) == 3
+    assert capsys.readouterr().err.startswith("untested: this platform lacks POSIX file locks")
+    assert argv[0] != "login" or not opencode_home().exists()
+    assert argv[0] != "logout" or (opencode_home() / "data").exists()
+
+
+def test_without_posix_file_locks_an_opencode_run_is_a_usage_error(monkeypatch, capsys):
+    monkeypatch.setattr(host_login, "fcntl", None)
+    monkeypatch.setattr(opencode_cli, "isolated_home",
+                        lambda *_a, **_k: pytest.fail("a home was prepared"))
+    with pytest.raises(SystemExit) as usage:
+        main(["check_report", "--host", "opencode", "--model", MODEL])
+    assert usage.value.code == EXIT_USAGE
+    assert "--host opencode needs POSIX file locks" in capsys.readouterr().err
 
 
 class FakeServer:
@@ -655,6 +698,7 @@ def test_helpers_count_toward_the_estimate():
     assert opencode_cli.telemetry(stream)["notional_usd"] == round(2 * parent, 6)
 
 
+@POSIX_LOCKS
 def test_a_spent_batch_starts_no_further_run(tmp_path, monkeypatch, capsys):
     """testing-harness spec: Batch budget reached (and stated up front)."""
     def no_run(*_args, **_kwargs):

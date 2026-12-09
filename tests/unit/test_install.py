@@ -419,6 +419,14 @@ class FakeResponse(io.BytesIO):
         self.close()
 
 
+@pytest.fixture
+def posix(monkeypatch):
+    """The macOS/Linux certificate path of `fetch`; Windows takes its own path
+    (the test_windows_* tests), whichever system the tests run on."""
+    monkeypatch.setattr(install, "windows", lambda: False)
+
+
+@pytest.mark.usefixtures("posix")
 def test_certificate_failure_retries_with_the_system_bundle(monkeypatch, tmp_path):
     bundle = tmp_path / "cert.pem"
     bundle.write_text("certs", encoding="utf-8")
@@ -437,6 +445,7 @@ def test_certificate_failure_retries_with_the_system_bundle(monkeypatch, tmp_pat
     assert contexts == [None, f"ctx:{bundle}"]
 
 
+@pytest.mark.usefixtures("posix")
 def test_certificate_failure_retries_through_curl(monkeypatch, tmp_path):
     calls = []
 
@@ -456,6 +465,7 @@ def test_certificate_failure_retries_through_curl(monkeypatch, tmp_path):
     assert install.NOTICES == [install.CERT_NOTICE], "the student learns the skills need it too"
 
 
+@pytest.mark.usefixtures("posix")
 def test_certificate_failure_without_curl_names_the_macos_fix(monkeypatch, tmp_path):
     monkeypatch.setattr(install, "SYSTEM_CA_FILE", tmp_path / "absent.pem")
     monkeypatch.setattr(install.urllib.request, "urlopen", no_certs)
