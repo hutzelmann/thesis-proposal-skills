@@ -15,13 +15,14 @@ status that agrees with its items. Anything less stops the gate (exit 2), so a
 version that validates nothing can never pass it.
 
 Lengths are OpenSpec's own. Each length warning is resolved through the pinned
-CLI's `show --json` (by index for a spec, by name for an open change's ADDED
-requirement), and the shown text is counted the way JavaScript counts it, in
-UTF-16 code units. A warning that cannot be resolved fails the gate. MODIFIED
-text draws no warning while its change is open, but an archive writes it into
-the specs, so every open change with delta specs is shown and its MODIFIED
-requirements over the limit are judged too: against their own entry, or else
-the entry of the spec requirement they replace.
+CLI's `show --json` (by index for a spec, by operation and name for an open
+change's ADDED or MODIFIED requirement), and the shown text is counted the way
+JavaScript counts it, in UTF-16 code units. A warning that cannot be resolved
+fails the gate. Before OpenSpec 2, MODIFIED text drew no warning while its
+change was open, but an archive writes it into the specs, so every open change
+with delta specs is shown and its MODIFIED requirements over the limit are
+judged too, whether warned about or not: against their own entry, or else the
+entry of the spec requirement they replace.
 
 The pin below is the one place the OpenSpec CLI version is chosen. The weekly
 workflow (`.github/workflows/openspec-currency.yml`, through
@@ -84,7 +85,8 @@ ABOUT = (
 )
 
 _INDEX_RE = re.compile(r"^requirements\[(\d+)\]$")
-_ADDED_RE = re.compile(r'^ADDED "(.+)": ' + re.escape(LENGTH_WARNING))
+# OpenSpec 2 warns about MODIFIED text too; 1.x named ADDED only
+_DELTA_RE = re.compile(r'^(ADDED|MODIFIED) "(.+)": ' + re.escape(LENGTH_WARNING))
 _LIMIT_RE = re.compile(r"\(>(\d+) characters\)")
 
 Key = tuple[str, str, str]  # (change, capability, name); change "" for openspec/specs
@@ -351,13 +353,13 @@ def _locate(warning: LengthWarning, texts: dict) -> tuple[Key, str] | str:
         if found is None:
             return f"no requirement {index.group(1)} in `openspec show {warning.item}`"
         return ("", warning.item, found[0]), found[1]
-    added = _ADDED_RE.match(warning.message)
-    if warning.kind != "change" or not added or not warning.path.endswith("/spec.md"):
+    delta = _DELTA_RE.match(warning.message)
+    if warning.kind != "change" or not delta or not warning.path.endswith("/spec.md"):
         return "unrecognized shape for a length warning"
-    capability, name = warning.path.removesuffix("/spec.md"), added.group(1)
-    text = texts.get(("ADDED", capability, name))
+    capability, (operation, name) = warning.path.removesuffix("/spec.md"), delta.groups()
+    text = texts.get((operation, capability, name))
     if text is None:
-        return f'no ADDED "{name}" in {capability} in `openspec show {warning.item}`'
+        return f'no {operation} "{name}" in {capability} in `openspec show {warning.item}`'
     return (warning.item, capability, name), text
 
 
@@ -399,7 +401,9 @@ def measure(warnings: list[LengthWarning], changes: Iterable[str], root: Path
     for kind, item in items:
         if kind == "change":
             measured += modified(item, texts[(kind, item)], limit)
-    return measured, unmatched
+    # a MODIFIED requirement OpenSpec 2 warned about is measured twice, through its
+    # warning and here, from the same shown text: count it once
+    return sorted(set(measured)), unmatched
 
 
 # ---------- the baseline --------------------------------------------------------------

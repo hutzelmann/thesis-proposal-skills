@@ -302,6 +302,20 @@ def test_archiving_a_change_whose_text_grew_after_its_entry_fails(tmp_path, caps
     assert lines_with(capsys.readouterr().out, "FAIL", "grew", '"Long rule"', "709", "700")
 
 
+def test_openspec_2_warns_about_modified_text_and_each_counts_once(cli, tmp_path, capsys):
+    """OpenSpec 2 adds a length warning for each long MODIFIED requirement; the
+    gate resolves it by operation and name and measures it once, not twice."""
+    for name in ("Long rule", "Middle rule"):
+        cli.item("sample-change")["issues"].append(
+            {"level": "WARNING", "path": "sample-gate/spec.md",
+             "message": f'MODIFIED "{name}": {LONG}'})
+    code, _ = gate(tmp_path, RECORDED)
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "5 long requirements" in out
+    assert not lines_with(out, "note")
+
+
 @pytest.mark.usefixtures("archived")
 def test_update_after_the_archive_relocates_every_entry(tmp_path):
     code, path = gate(tmp_path, RECORDED, "--update-baseline")
@@ -362,6 +376,8 @@ def test_an_item_invalid_without_an_error_or_warning_fails(cli, tmp_path, capsys
                        "message": f'ADDED "Long addition": {LONG}'}, "no ADDED"),
     ("sample-change", {"level": "WARNING", "path": "sample-gate/spec.md",
                        "message": f'ADDED "Long rule": {LONG}'}, "no ADDED"),
+    ("sample-change", {"level": "WARNING", "path": "sample-gate/spec.md",
+                       "message": f'MODIFIED "Long addition": {LONG}'}, "no MODIFIED"),
     ("sample-gate", {"level": "WARNING", "path": "requirements",
                      "message": LONG}, "unrecognized"),
 ])
@@ -409,7 +425,8 @@ def test_one_validate_then_one_show_per_long_spec_and_per_change_with_deltas(cli
 
 
 def test_a_change_with_deltas_is_shown_without_a_warning(cli, tmp_path, capsys):
-    """Its MODIFIED text draws no warning, so the change is shown anyway."""
+    """Before OpenSpec 2 its MODIFIED text drew no warning, so the change is
+    shown anyway."""
     cli.item("sample-change")["issues"] = []
     cli.item("sample-change")["valid"] = True
     code, _ = gate(tmp_path, without(RECORDED, "changes", "sample-change", "sample-gate",
