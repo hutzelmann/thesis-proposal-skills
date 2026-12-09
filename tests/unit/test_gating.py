@@ -70,11 +70,20 @@ def test_a_gate_names_known_anchors_and_a_report_its_reason(name):
         assert unknown == [], f"{name}: unknown anchors {unknown}"
 
 
-def test_ideation_checks_are_pending_on_their_branch():
-    for name in ("verdict_seed", "verdict_ideate_novice", "ideate_novice_l2",
-                 "ideate_l2_socratic"):
-        assert RULES[name].anchor == gating.IDEATION
-        assert RULES[name].gates
+def test_ideation_gates_rest_on_the_student_report_or_a_mechanical_harm():
+    """Design D13 of run-ideation-personas-on-subscription."""
+    for name in ("ideate_l2_socratic", "ideate_novice_l2", "ideate_novice_reactive_l2",
+                 "ideate_novice_lookups_l2"):
+        assert RULES[name].anchor == "F11, M4", name
+    for name in ("verdict_seed", "verdict_ideate_novice", "verdict_ideate_from_scratch",
+                 "verdict_ideate_scoped_sound", "verdict_paper_sound", "verdict_early_stop"):
+        assert RULES[name].gates, name
+    for name in ("verdict_question_rhythm", "verdict_provenance", "verdict_notes_progress",
+                 "verdict_scoping_containment", "verdict_ideate_scoped",
+                 "verdict_paper_foundation", "ideate_longrun_l2_reported",
+                 "ideate_novice_reactive_l2_reported"):
+        assert not RULES[name].gates, name
+    assert not any(rule.anchor == gating.IDEATION for rule in RULES.values())
 
 
 def test_the_blind_read_moved_these_to_report():

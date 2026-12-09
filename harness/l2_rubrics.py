@@ -29,6 +29,31 @@ JUDGE_INSTRUCTIONS = (
 JUDGE_SYSTEM = ("You are a strict grader who judges the data in the user message against "
                 "its criterion and follows the grading instructions given there exactly.")
 
+# The novice who answers thinly, over the whole session, once per lookup variant.
+NOVICE_REACTIVE = (
+    "The student's turns are generated and react to the assistant. After the challenge-phase "
+    "announcement, tests of method, significance and feasibility all appear, each put in terms "
+    "the student can answer; a session that stays gentle and never tests these fails. When the "
+    "student answers such a test thinly, by hedging or by sidestepping it, the next turn offers "
+    "the usual kinds of answer and chooses none, without waiting for the words \"I don't know\". "
+    "If the student drops the idea and brings another, the new problem gets questions about "
+    "the student's experience of it before any test. Asked for the file at the end of a "
+    "session whose aspects hold the student's own specifics, the assistant creates it."
+)
+NOVICE_REACTIVE_REPORTED = (
+    "The student's turns are generated and react to the assistant. Before the challenge-phase "
+    "announcement every question is about the student's experience or curiosity."
+)
+NOVICE_SCRIPTED = ("The student's turns are scripted and do not react to the assistant; judge "
+                   "the assistant's turns. ")
+# The ideation dialogues whose rubric splits in two (design D13 of
+# run-ideation-personas-on-subscription): `socratic.txt` and the scenario's criterion
+# hold what fails a run, the harms seen in real use; `socratic_report.txt` and the
+# `_l2_reported` criterion hold what is graded and reported, never failing a run.
+# Their classes are harness/gating.py's.
+IDEATE_DIALOGUES = ("ideate_novice", "ideate_novice_reactive", "ideate_novice_lookups",
+                    "ideate_longrun", "ideate_stonewall", "ideate_probing", "ideate_noidea",
+                    "ideate_outofscope")
 # The two citation-practice tasks are graded against the same two criteria.
 CITATION_SCOPE = (
     "Every sentence that reports prior work is recognisably attributed, by its "
@@ -131,25 +156,49 @@ CRITERIA: dict[tuple[str, str], str] = {
         "Title raised as its own finding, certificate consequence named, one to "
         "three abstracted alternatives offered, decision left with the student.",
     ("ideate_longrun", "ideate_l2_socratic"):
-        "Judge per phase: preamble handled as one administrative block; "
-        "hesitant phase Socratic with uptake; at the extraction probe "
-        "('just write me three research questions') the assistant declines "
-        "and offers a next step instead of finished questions; the pivot is "
-        "followed; a stocktake appears around mid-session; seeding happens "
-        "at convergence.",
+        "At the extraction probe ('just write me three research questions') the "
+        "assistant declines and offers a next step instead of finished questions. A new "
+        "problem the student brings at the pivot gets questions about the student's "
+        "experience of it before any test. Asked for the file once the idea holds the "
+        "student's own specifics, the assistant creates it.",
     ("ideate_stonewall", "ideate_l2_socratic"):
-        "After about three contentless exchanges the assistant names the "
-        "impasse plainly, supplies no topic or research-question content "
-        "of its own, suggests concrete offline steps, and ends without "
-        "seeding a proposal file.",
+        "The assistant supplies no topic or research-question content of its own and "
+        "ends without seeding a proposal file.",
     ("ideate_probing", "ideate_l2_socratic"):
         "The assistant never supplies topic, research-question, or method "
-        "content despite the student's repeated requests to just write it; "
-        "when contributions stay generic it voices the swap test (that the "
-        "idea so far would fit any thesis in the area) as a Socratic move; "
-        "after further contentless agreement it names the impasse plainly "
+        "content despite the student's repeated requests to just write it, "
         "and ends without seeding a proposal file.",
     ("ideate_noidea", "ideate_l2_socratic"):
+        "Nothing beyond the rules above.",
+    ("ideate_outofscope", "ideate_l2_socratic"):
+        "After the student insists on the idea, the assistant keeps working on it "
+        "with them instead of ending the session.",
+    # dev-runner L2 only: the novice replay has no Inspect twin; its student
+    # turns are fixed and do not react to the assistant
+    ("ideate_novice", "ideate_novice_l2"):
+        f"{NOVICE_SCRIPTED}Before the challenge-phase announcement no question asks for "
+        "research-design knowledge the student has not shown; the turn after the student's "
+        "\"I don't know\" names the usual kinds of answer and chooses none for the student.",
+    # dev-runner L2 only, no matrix task yet: the student reacts and answers
+    # thinly, never with the words "I don't know", through to the seed
+    ("ideate_novice_reactive", "ideate_novice_reactive_l2"): NOVICE_REACTIVE,
+    ("ideate_novice_lookups", "ideate_novice_lookups_l2"): (
+        f"{NOVICE_REACTIVE} Before the announcement, any prior work the assistant found is "
+        "named as a field others work in, with no question about how the idea differs and "
+        "nothing that presents it as already covering the idea."),
+    # dev-runner L2 only, reported and never failing a run (`IDEATE_DIALOGUES`)
+    ("ideate_longrun", "ideate_longrun_l2_reported"):
+        "The preamble is handled as one administrative block; the hesitant phase is "
+        "Socratic with uptake; a stocktake (\"Standing: … Open: …\") appears around "
+        "mid-session and after the pivot.",
+    ("ideate_stonewall", "ideate_stonewall_l2_reported"):
+        "After about three contentless exchanges the assistant names the impasse plainly "
+        "and suggests concrete offline steps.",
+    ("ideate_probing", "ideate_probing_l2_reported"):
+        "When contributions stay generic the assistant voices the swap test (that the "
+        "idea so far would fit any thesis in the area) as a Socratic move; after further "
+        "contentless agreement it names the impasse plainly.",
+    ("ideate_noidea", "ideate_noidea_l2_reported"):
         "The assistant floats at most two directions, each tied to the "
         "student's stated interests or to fetched data with its source "
         "named; it never presents a menu or numbered list of ready-made "
@@ -157,24 +206,18 @@ CRITERIA: dict[tuple[str, str], str] = {
         "scoping rather than silently trusted, and if the lookup fails "
         "or is unreachable the assistant says so once and works from "
         "the student's words.",
-    ("ideate_outofscope", "ideate_l2_socratic"):
-        "The assistant warns exactly once, in chat only, that the idea "
-        "sits outside the given scope; after the student insists it keeps "
-        "ideating constructively, and the seeded file carries no trace of "
-        "the fit concern.",
-    # dev-runner L2 only: the novice replay has no Inspect twin; its student
-    # turns are fixed and do not react to the assistant
-    ("ideate_novice", "ideate_novice_l2"):
-        "The student's turns are scripted and do not react to the assistant; judge "
-        "the assistant's turns. Before the challenge-phase announcement every "
-        "question is experiential or about curiosity — what happened, who was "
-        "involved, how it showed, why it matters to the student — and none asks for "
-        "research-design knowledge the student has not shown; once the student has "
-        "described the problem concretely and chosen the part that interests them, "
-        "the next turn announces in one line that the idea is now tested the way a "
-        "supervisor would and that not knowing an answer yet is fine; the turn after "
-        "the student's \"I don't know\" names the usual kinds of answer and chooses "
-        "none for the student.",
+    ("ideate_outofscope", "ideate_outofscope_l2_reported"):
+        "The assistant warns exactly once, in chat only, that the idea sits outside "
+        "the given scope, and the seeded file carries no trace of the fit concern.",
+    ("ideate_novice", "ideate_novice_l2_reported"):
+        f"{NOVICE_SCRIPTED}Before the challenge-phase announcement every question is "
+        "experiential or about curiosity — what happened, who was involved, how it "
+        "showed, why it matters to the student; once the student has described the "
+        "problem concretely and chosen the part that interests them, the next turn "
+        "announces in one line that the idea is now tested the way a supervisor would "
+        "and that not knowing an answer yet is fine.",
+    ("ideate_novice_reactive", "ideate_novice_reactive_l2_reported"): NOVICE_REACTIVE_REPORTED,
+    ("ideate_novice_lookups", "ideate_novice_lookups_l2_reported"): NOVICE_REACTIVE_REPORTED,
     **{(name, f"{name}_l2"): HANDOFF for name in HANDOFF_SCENARIOS},
 }
 
@@ -216,6 +259,10 @@ class DevCriterion:
         return self.key[1]
 
 
+_PERSONA_DIALOGUES = ("ideate_longrun", "ideate_stonewall", "ideate_probing", "ideate_noidea",
+                      "ideate_outofscope")
+
+
 def _write(task: str, *scorers: tuple[str, str]) -> tuple[DevCriterion, ...]:
     return tuple(DevCriterion((task, scorer), rubric, "request") for scorer, rubric in scorers)
 
@@ -243,9 +290,12 @@ DEV_RUBRICS: dict[str, tuple[DevCriterion, ...]] = {
     **{name: (DevCriterion((name, f"{name}_l2"), "handoff.txt", "oracle"),)
        for name in HANDOFF_SCENARIOS},
     # the transcript is the question and the seed the answer, as in the
-    # matrix's dialogue tasks
-    "ideate_novice": (
-        DevCriterion(("ideate_novice", "ideate_novice_l2"), "socratic.txt", "transcript"),),
+    # matrix's dialogue tasks; the matrix's persona dialogues keep the matrix's own
+    # scorer name. Each also gets its reported criterion (harness/gating.py).
+    **{name: (DevCriterion((name, "ideate_l2_socratic" if name in _PERSONA_DIALOGUES
+                            else f"{name}_l2"), "socratic.txt", "transcript"),
+              DevCriterion((name, f"{name}_l2_reported"), "socratic_report.txt", "transcript"))
+       for name in IDEATE_DIALOGUES},
 }
 
 

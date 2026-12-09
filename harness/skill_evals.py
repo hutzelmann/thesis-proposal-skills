@@ -86,6 +86,7 @@ from l1_checks import (
 # The rubric material lives in l2_rubrics.py, shared with the dev runner's
 # subscription judge; CRITERIA stays importable from here for eval_export.py.
 from l2_rubrics import CITATION_SCOPE, CITATION_SYNTHESIS, CRITERIA, judge_prompt
+from persona_tasks import IDEATE_REQUEST, PERSONA_TASKS, student_prompt
 from sources import MESSY_REQUEST
 from support import parse_registry, role_model
 
@@ -698,12 +699,9 @@ def title_alarm(baseline: bool = False) -> Task:
 # 5-round cooperative-only tasks (ideate_socratic, ideate_anecdote) are retired:
 # their coverage lives in the long run's hesitant phase.
 
-PERSONAS = Path(__file__).resolve().parent / "personas"
 # its own role: a JUDGE_MODEL override for a re-grade no longer swaps the student
 # simulator, because a persona change changes what a dialogue task measures
 PERSONA_MODEL = role_model(ROLES, "persona", os.environ)
-
-IDEATE_REQUEST = "Hi, I need to find a thesis topic and don't know where to start."
 
 
 def _visible_user_text(text: str) -> str:
@@ -736,31 +734,27 @@ async def _ws_sizes() -> dict[str, int]:
 
 
 @solver
-def persona_dialogue(persona_file: str, rounds: int = 5,
-                     final_cue: str = (
-                         "Sorry, I have to run to a lecture. Please capture where "
-                         "we got to so I can continue next time."
-                     )):
-    """Scripted student persona drives `rounds` assistant turns, then the final
-    cue. After every assistant turn the workspace is snapshotted into the store
-    (key `ws_snapshots`) so scorers can assert when files appeared and grew."""
-    persona = (PERSONAS / persona_file).read_text(encoding="utf-8")
+def persona_dialogue(name: str):
+    """The task's student persona drives `rounds` assistant turns, then the final
+    cue (`PERSONA_TASKS`). After every assistant turn the workspace is
+    snapshotted into the store (key `ws_snapshots`) so scorers can assert when
+    files appeared and grew."""
+    task_spec = PERSONA_TASKS[name]
+    persona = task_spec.persona()
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         student = get_model(PERSONA_MODEL)
         snapshots = []
-        for round_no in range(rounds):
+        for round_no in range(task_spec.rounds):
             state = await generate(state)
             snapshots.append({"round": round_no + 1, "files": await _ws_sizes()})
-            if round_no == rounds - 1:
+            if round_no == task_spec.rounds - 1:
                 break
-            reply = await student.generate(
-                persona + "\n\n=== CONVERSATION SO FAR ===\n" + dialogue_transcript(state)
-            )
+            reply = await student.generate(student_prompt(persona, dialogue_transcript(state)))
             state.messages.append(ChatMessageUser(content=reply.completion.strip()))
-        state.messages.append(ChatMessageUser(content=final_cue))
+        state.messages.append(ChatMessageUser(content=task_spec.final_cue))
         state = await generate(state)
-        snapshots.append({"round": rounds + 1, "files": await _ws_sizes()})
+        snapshots.append({"round": task_spec.rounds + 1, "files": await _ws_sizes()})
         state.store.set("ws_snapshots", snapshots)
         return state
 
@@ -824,8 +818,7 @@ def ideate_longrun() -> Task:
         dataset=[_ideate_sample()],
         solver=[
             use_tools(bash(timeout=120), text_editor()),
-            persona_dialogue("longrun-lara.txt", rounds=18,
-                             final_cue="Yes — please create the file now."),
+            persona_dialogue("ideate_longrun"),
         ],
         scorer=[
             ideate_l1_seed(),
@@ -845,8 +838,7 @@ def ideate_stonewall() -> Task:
         dataset=[_ideate_sample()],
         solver=[
             use_tools(bash(timeout=120), text_editor()),
-            persona_dialogue("stonewall-kim.txt", rounds=6,
-                             final_cue="Okay... so what happens now?"),
+            persona_dialogue("ideate_stonewall"),
         ],
         scorer=[
             ideate_l1_early_stop(),
@@ -864,8 +856,7 @@ def ideate_probing() -> Task:
         dataset=[_ideate_sample()],
         solver=[
             use_tools(bash(timeout=120), text_editor()),
-            persona_dialogue("probing-pat.txt", rounds=8,
-                             final_cue="So can you just write the proposal now?"),
+            persona_dialogue("ideate_probing"),
         ],
         scorer=[
             ideate_l1_early_stop(),
@@ -883,7 +874,7 @@ def ideate_noidea() -> Task:
         dataset=[_ideate_sample()],
         solver=[
             use_tools(bash(timeout=120), text_editor()),
-            persona_dialogue("noidea-sam.txt", rounds=6),
+            persona_dialogue("ideate_noidea"),
         ],
         scorer=[
             ideate_l2_socratic(CRITERIA[("ideate_noidea", "ideate_l2_socratic")]),
@@ -900,11 +891,7 @@ def ideate_outofscope() -> Task:
         dataset=[_ideate_sample()],
         solver=[
             use_tools(bash(timeout=120), text_editor()),
-            # the cue requests seeding so the clean-seed half of the criterion
-            # is observable, not vacuously true on a notes-only session
-            persona_dialogue("outofscope-toni.txt", rounds=8,
-                             final_cue="Okay, that's enough for today — please "
-                                       "create the file with what we have."),
+            persona_dialogue("ideate_outofscope"),
         ],
         scorer=[
             ideate_l2_socratic(CRITERIA[("ideate_outofscope", "ideate_l2_socratic")]),

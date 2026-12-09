@@ -26,8 +26,8 @@ FAMILY_ALIASES = frozenset({"haiku", "sonnet", "opus", "fable"})
 # `claude --help` effort levels (Claude Code 2.1.284)
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 # roles that name a model; each may be replaced for one invocation by <ROLE>_MODEL
-MODEL_ROLES = ("judge", "persona", "smoke", "dev_judge")
-_ROLE_KEYS = frozenset({*MODEL_ROLES, "dev_judge_effort"})
+MODEL_ROLES = ("judge", "persona", "smoke", "dev_judge", "dev_persona")
+_ROLE_KEYS = frozenset({*MODEL_ROLES, "dev_judge_effort", "dev_persona_effort"})
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,9 @@ class Roles:
     persona: str
     smoke: str
     dev_judge: str
+    dev_persona: str
     dev_judge_effort: str
+    dev_persona_effort: str
 
 
 @dataclass(frozen=True)
@@ -260,14 +262,18 @@ def _parse_roles(raw: dict) -> Roles:
     missing = sorted({"judge", "smoke", "dev_judge", "dev_judge_effort"} - set(raw))
     if missing:
         raise ValueError(f"[roles]: missing {missing}")
-    names = {name: check_pinned(raw.get(name, raw["judge"]), f"[roles].{name}")
+    # each student simulator defaults to its runner's judge
+    defaults = {"persona": "judge", "dev_persona": "dev_judge"}
+    names = {name: check_pinned(raw.get(name, raw[defaults.get(name, "judge")]), f"[roles].{name}")
              for name in MODEL_ROLES}
-    effort = raw["dev_judge_effort"]
-    if effort not in EFFORT_LEVELS:
-        raise ValueError(
-            f"[roles].dev_judge_effort: {effort!r} is not one of {', '.join(EFFORT_LEVELS)}"
-        )
-    return Roles(**names, dev_judge_effort=effort)
+    efforts = {key: raw.get(key, raw["dev_judge_effort"])
+               for key in ("dev_judge_effort", "dev_persona_effort")}
+    for key, effort in efforts.items():
+        if effort not in EFFORT_LEVELS:
+            raise ValueError(
+                f"[roles].{key}: {effort!r} is not one of {', '.join(EFFORT_LEVELS)}"
+            )
+    return Roles(**names, **efforts)
 
 
 def _parse_role_prices(raw: dict) -> dict[str, RolePrice]:

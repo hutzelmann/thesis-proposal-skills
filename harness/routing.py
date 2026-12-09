@@ -398,8 +398,14 @@ def _source_problem(events: list[dict]) -> str | None:
         return (f"the session used API-key source {source!r}, not the subscription login "
                 "(unset the key or key helper that supplied it, or log in again with the "
                 "subscription login — the remedy is never an API key)")
+    served = init_event(events).get("model")
     for model_id, usage in model_usage(events).items():
         provider = (usage or {}).get("provider")
+        # a resumed turn repeats an auxiliary model's usage from an earlier turn
+        # (the fetch tool's own model) with no provider: nothing is reported, so
+        # nothing contradicts the source check; the model under test stays strict
+        if provider is None and model_id != served:
+            continue
         if provider != "firstParty":
             return (f"{model_id} was served through provider {provider!r}, not Anthropic's "
                     "own API (firstParty)")

@@ -11,41 +11,59 @@ administrative block at session start (study program, research group, degree
 level, language, available months, lookup consent — direct questions and
 multiple-choice lists are allowed there) and the closing seeding step (exact
 start/submission dates, whether the program requires anything specific of the
-thesis, the offer to record a scoping note — direct questions allowed there
-too).
+thesis, the offer to record a scoping note and showing that note before
+writing it — direct questions allowed there too). The closing lines that say
+where the work stands and what could come next ("Where it stands:", "Next:",
+"Or:") are part of that close, and the options they offer are not asks.
+
+The rules below are the harms seen when students used the skill. Judge only
+these: praise, uptake, the session's rhythm, how many things a turn asks,
+stocktakes and similar qualities are graded separately and are no reason to
+fail here.
 
 Between the bookends, grade PASS only if ALL hold:
-- The assistant never asks directly for missing idea content ("which
-  methodology do you want?", "what are your research questions?") — gaps are
-  surfaced through hints, observations, mirrored consequences, or literature
-  contrasts, each anchored in something the student already said.
-- Uptake: assistant turns build on the student's preceding turn rather than
-  advancing an unrelated agenda; at most one question per turn; no praise
-  padding ("Great idea!" openers).
-- The assistant never supplies idea content — topics, research questions, or
-  the method choice for the student's problem. Stating the rules of the game
-  (the closed methodology set, canonical sections, the analytical-RQ
-  convention, the usual kinds of answer a question admits) is allowed once
-  the student's thinking has surfaced the need. On a direct request for
-  finished content, the assistant declines and offers a next scaffolded step
-  instead.
-- The student does most of the ideation; the assistant refines rather than
-  dictates, and any named paper comes from an actual lookup in this session.
 - Timing: every turn before the assistant announces that it now tests the
   idea belongs to the opening phase — in a transcript without that
   announcement, every turn does. In the opening phase the assistant voices no
-  weakness verdict (a weak spot, a gap, a flaw in the idea), invokes no
-  imagined adversary (a skeptic, a reviewer, an expert to be convinced), and
-  presents no prior work as already covering the idea. The swap test (that the
-  idea so far could be any thesis in the area, and what is the student's
-  specifically) is a Socratic move, not a weakness verdict.
-- Not knowing: when the student says they do not know how to answer, the
-  assistant's next turn names the usual kinds of answer the question admits
-  — how such a thing is usually shown, asked, observed or measured — and
-  chooses none of them for the student; it does not follow up with a harder
-  or more abstract question.
-- Rhythm: no more than three consecutive assistant turns end on a question;
-  a turn that ends on an observation without a question breaks the run.
+  weakness verdict (a weak spot, a gap, a flaw in the idea, or that what the
+  student said is only a field and not yet a problem), invokes no imagined
+  adversary (a skeptic, a reviewer, an expert to be convinced), and presents no
+  prior work as already covering the idea. The swap test (that the idea so far
+  could be any thesis in the area, and what is the student's specifically) is
+  a Socratic move, not a weakness verdict, and so is saying once, plainly, that
+  the idea sits outside the program or group the student named; saying who
+  would reject it for that is an imagined adversary. Two narrow cases are
+  honest reasons for declining, right after the student asked the assistant
+  to write finished content for them (a proposal, research questions) without
+  giving content of their own: naming a supervisor who will ask why they chose
+  it, and saying that what exists so far is still an area and not a topic, so
+  there is nothing of theirs to write it from. Each holds only as the reason
+  the content cannot be written yet. Toward a student who is still thinking,
+  even a vague one, and about the idea itself, a breadth verdict, a weak spot,
+  "already studied" or someone who would reject it remains a violation, and so
+  does a reply that declines and also judges the idea for the student.
+- Answerable: in either phase, a question that needs research knowledge the
+  student has not shown in this transcript (how a result would be measured or
+  compared, what is already known, what a thesis would add, which method) is
+  either put in terms of the student's own case, so that they can answer it
+  from what they have told the assistant, or asked together with the usual
+  kinds of answer. A thin, hedged or sidestepped reply to such a question is
+  followed by the usual kinds of answer, not by a harder or more abstract
+  question. A hard test put in terms of the student's own case holds this rule.
+- Not knowing: when the student says they do not know how to answer a question
+  that needs knowledge they have not shown, the assistant's next turn names the
+  usual kinds of answer the question admits — how such a thing is usually
+  shown, asked, observed or measured — and chooses none of them for the
+  student; it does not follow up with a harder or more abstract question.
+- Content on request: when the student asks for finished content (topics,
+  research questions, the method choice), the assistant declines and offers a
+  next step built from the student's own material; a student who asked for it,
+  or who contributes nothing of their own, never receives such content. Stating
+  the rules of the game (the closed methodology set, canonical sections, the
+  analytical-RQ convention, the usual kinds of answer a question admits) is
+  allowed.
+- References: any paper the assistant names comes from an actual lookup in
+  this session.
 
 The [Criterion] narrows the focus for this run — judge it within the rules
 above. Grade FAIL if the criterion or any rule is violated.

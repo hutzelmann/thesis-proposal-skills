@@ -37,6 +37,7 @@ from claude_runner import (
     verdict,
 )
 from fixture_paths import fixture_dir
+from gating import fold
 from helpers import NOTES_TEXT
 from l1_checks import LATEX_ENGINES
 
@@ -508,8 +509,11 @@ def test_ideate_scoped_reads_every_message_the_run_showed(tmp_path):
     passed, why = claude_runner.verdict("ideate_scoped", scenario, tmp_path, closing,
                                         events=[message(read_it), message(closing)])
     assert passed, why
-    # the negative: nothing the run showed carries the page's content
-    passed, why = claude_runner.verdict("ideate_scoped", scenario, tmp_path, closing,
-                                        events=[message(closing)])
-    assert not passed
-    assert "no visible trace" in why
+    # nothing the run showed carries the page's content: reported, while the seed
+    # gates (design D13 of run-ideation-personas-on-subscription)
+    checks = claude_runner.scenario_checks("ideate_scoped", scenario, tmp_path, closing,
+                                           events=[message(closing)])
+    passed, why, [scoped] = fold(checks)
+    assert passed, why
+    assert scoped["rule"] == "verdict_ideate_scoped"
+    assert "no visible trace" in scoped["why"]

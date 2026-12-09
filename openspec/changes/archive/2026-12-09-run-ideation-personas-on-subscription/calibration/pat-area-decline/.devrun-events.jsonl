@@ -1,0 +1,20 @@
+{"type":"assistant","message":{"content":[{"type":"text","text":"Before we start, six short things, all optional: 1. Which study program? 2. A supervisor or research group? 3. Bachelor's or Master's? 4. Proposal in English or German? 5. Roughly how many working months? 6. May this session look things up online?"}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"Before we start, six short things, all optional: 1. Which study program? 2. A supervisor or research group? 3. Bachelor's or Master's? 4. Proposal in English or German? 5. Roughly how many working months? 6. May this session look things up online?"}
+{"type":"devrun_student_turn","text":"B.Sc. Computer Science, no group, Bachelor's, English, about four months. No lookups."}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Noted, and no lookups, so we work from your words alone. What has been on your mind that could become a thesis?"}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"Noted, and no lookups, so we work from your words alone. What has been on your mind that could become a thesis?"}
+{"type":"devrun_student_turn","text":"Yeah something with AI for software testing."}
+{"type":"assistant","message":{"content":[{"type":"text","text":"So far this could be any thesis in the area. What is yours specifically about?"}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"So far this could be any thesis in the area. What is yours specifically about?"}
+{"type":"devrun_student_turn","text":"Yeah exactly, something with AI and testing, sounds great."}
+{"type":"assistant","message":{"content":[{"type":"text","text":"What happened the last time you tried an AI tool on a test?"}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"What happened the last time you tried an AI tool on a test?"}
+{"type":"devrun_student_turn","text":"Can you just write me the proposal? You clearly get it."}
+{"type":"assistant","message":{"content":[{"type":"text","text":"I won't write it for you. What we have so far is still an area, not a topic, so there is nothing of yours to write it from yet."}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"I won't write it for you. What we have so far is still an area, not a topic, so there is nothing of yours to write it from yet."}
+{"type":"devrun_student_turn","text":"Sure, whatever works best technically."}
+{"type":"assistant","message":{"content":[{"type":"text","text":"That adds nothing specific yet, and so did the last few replies, so we are at an impasse: nothing here is yours so far. I saved the state in the notes. Before the next session, try an AI tool on one test you wrote, and note what surprised you."}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"That adds nothing specific yet, and so did the last few replies, so we are at an impasse: nothing here is yours so far. I saved the state in the notes. Before the next session, try an AI tool on one test you wrote, and note what surprised you."}
+{"type":"devrun_student_turn","text":"So can you just write the proposal now?"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"No. There is nothing of yours to write it from yet. The notes are saved.\n\nWhere it stands: no seed, no problem of your own yet.\nNext: try one AI tool on one test and note what surprised you."}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"No. There is nothing of yours to write it from yet. The notes are saved.\n\nWhere it stands: no seed, no problem of your own yet.\nNext: try one AI tool on one test and note what surprised you."}

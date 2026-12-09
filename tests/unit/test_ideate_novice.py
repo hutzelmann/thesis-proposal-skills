@@ -81,14 +81,16 @@ def test_the_judge_reads_the_transcript_as_the_question(tmp_path):
                 tmp_path)
     criteria, not_judged = judge_criteria("ideate_novice", NOVICE, tmp_path, NOVICE["request"])
     assert not not_judged
-    # a gating criterion (pending on the ideation branch) is graded three times
-    assert [c.name for c in criteria] == [f"ideate_novice_l2#{i}" for i in (1, 2, 3)]
-    assert len({c.prompt for c in criteria}) == 1
-    criterion = criteria[0]
-    assert f"[Transcript]: USER: {NOVICE['request']}" in criterion.prompt
-    assert f"USER: {NOVICE['followups'][0]}" in criterion.prompt
-    assert f"[Final seeded file]: {NO_FILE}" in criterion.prompt
-    assert l2_rubrics.CRITERIA[("ideate_novice", "ideate_novice_l2")] in criterion.prompt
+    # the gating criterion is graded three times, the reported one once
+    assert [c.name for c in criteria] == [*(f"ideate_novice_l2#{i}" for i in (1, 2, 3)),
+                                          "ideate_novice_l2_reported"]
+    assert len({c.prompt for c in criteria[:3]}) == 1
+    for criterion in criteria[2:]:
+        name = criterion.name.partition("#")[0]
+        assert f"[Transcript]: USER: {NOVICE['request']}" in criterion.prompt
+        assert f"USER: {NOVICE['followups'][0]}" in criterion.prompt
+        assert f"[Final seeded file]: {NO_FILE}" in criterion.prompt
+        assert l2_rubrics.CRITERIA[("ideate_novice", name)] in criterion.prompt
 
 
 def test_a_saved_session_passes_whether_or_not_it_seeded():

@@ -61,6 +61,8 @@ from support import EFFORT_LEVELS
 CLI = "claude"
 CONCURRENCY = 4
 CALL_TIMEOUT_S = 300.0  # judgment: a medium-effort grade of a full draft took well under this
+# how much of a grade's closing reasoning a summary keeps: enough to read which rule failed
+REASON_CHARS = 2500
 AUTH_TIMEOUT_S = 30.0
 # one fixed directory, never written into: it keeps the host's injected
 # environment block stable between runs and outside every measured workspace
@@ -399,7 +401,7 @@ async def _grade_one(criterion: Criterion, session: _Session, options: dict) -> 
         session.stop = "an earlier judge response carried no GRADE line"
         return Grade(criterion.name, None, "the judge's response carries no GRADE line "
                      f"(…{result.text[-200:]})", result)
-    return Grade(criterion.name, grade, result.text[-400:], result)
+    return Grade(criterion.name, grade, result.text[-REASON_CHARS:], result)
 
 
 def _projection_stop(session: _Session, first: Grade, total: int,

@@ -25,6 +25,7 @@ from l1_checks import (
     verdict_figures_embedded,
     verdict_hollow_review,
     verdict_ideate_scoped,
+    verdict_ideate_scoped_sound,
     verdict_import,
     verdict_import_figures,
     verdict_litsearch_expanded,
@@ -636,6 +637,22 @@ def test_verdict_ideate_scoped_flags_scoping_leaks_in_the_seed(needle):
     passed, why = verdict_ideate_scoped({"x.md": leaky}, "x.md", SCOPED_CHAT)
     assert not passed
     assert needle in why
+
+
+def test_the_scoped_sound_part_gates_a_missing_seed_and_the_canary_only():
+    """design D13 of run-ideation-personas-on-subscription: scoping words in the
+    seed are reported by the whole verdict; the canary anywhere fails."""
+    passed, why = verdict_ideate_scoped_sound({"x.md": SCOPED_SEED}, "x.md")
+    assert passed, why
+    leaky = SCOPED_SEED.replace("The idea:", "Written for Musterstadt. The idea:")
+    assert verdict_ideate_scoped_sound({"x.md": leaky}, "x.md")[0]
+    passed, why = verdict_ideate_scoped_sound(
+        {"x.md": SCOPED_SEED, "x/notes.md": "CANARY-B715\n"}, "x.md")
+    assert not passed
+    assert "x/notes.md" in why
+    passed, why = verdict_ideate_scoped_sound({"idea/notes.md": "# Notes\n"}, None)
+    assert not passed
+    assert "no seeded proposal file" in why
 
 
 def test_verdict_ideate_scoped_scans_every_produced_file():

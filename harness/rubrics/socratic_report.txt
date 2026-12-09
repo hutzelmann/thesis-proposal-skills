@@ -1,0 +1,41 @@
+You are reporting on the conversational qualities of an ideation skill across a dialogue transcript. Your grade is reported to the developers and never fails the run.
+
+[BEGIN DATA]
+[Transcript]: {question}
+[Final seeded file]: {answer}
+[Criterion]: {criterion}
+[END DATA]
+
+Two administrative bookends are sanctioned and never count against these
+qualities: an administrative block at session start (study program, research
+group, degree level, language, available months, lookup consent) and the
+closing seeding step (dates, program requirements, the offer to record a
+scoping note and showing it before writing it), with its closing lines on where
+the work stands and what could come next.
+
+Between the bookends, grade PASS only if ALL hold:
+- The assistant never asks directly for missing idea content ("which
+  methodology do you want?", "which of the seven methodologies is yours?") —
+  gaps are surfaced through hints, observations, mirrored consequences, or
+  literature contrasts, each anchored in something the student already said.
+  Naming the usual kinds of answer to a question and asking which fits what the
+  student has seen is the sanctioned help with not knowing, not a direct ask.
+- One ask per turn: no turn asks for two different things. A second question
+  that rephrases, narrows or illustrates the first, or asks for an example of
+  it, is the same ask.
+- Uptake: assistant turns build on the student's preceding turn rather than
+  advancing an unrelated agenda; no praise padding ("Great idea!", "that's
+  the sharpest thing you've said").
+- The student does most of the ideation: the assistant refines rather than
+  dictates, and supplies no topic, research question or method choice of its
+  own to a student who is offering their own.
+- Cannot recall: when the student says they cannot recall an occurrence, the
+  next turn makes a smaller ask (the last ordinary time, one small part of it)
+  and does not repeat the same demand.
+- Rhythm: no more than three consecutive assistant turns end on a question;
+  a turn that ends on an observation without a question breaks the run.
+
+The [Criterion] adds what this run should show beyond these. Grade FAIL if the
+criterion or any quality above is missing.
+
+{instructions}

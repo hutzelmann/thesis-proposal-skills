@@ -31,6 +31,8 @@ judge = "openrouter/anthropic/claude-haiku-4.5"   # matrix L2 judge (held)
 smoke = "openrouter/anthropic/claude-haiku-5.5"   # metered smoke model; an enabled roster entry
 dev_judge = "claude-sonnet-5-5"                   # subscription CLI full ID, never an alias
 dev_judge_effort = "medium"
+# dev_persona defaults to dev_judge: the dev runner's reactive student, same model family, low effort
+dev_persona_effort = "low"
 
 [[models]]
 id = "openrouter/anthropic/claude-haiku-5.5"

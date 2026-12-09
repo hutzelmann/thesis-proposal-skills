@@ -221,6 +221,7 @@ from l1_checks import (
     verdict_customize_override,
     verdict_draft,
     verdict_earlier_round_rewritten,
+    verdict_early_stop,
     verdict_family_only,
     verdict_family_renamed,
     verdict_figures_embedded,
@@ -243,6 +244,7 @@ from l1_checks import (
     verdict_ideate_from_scratch,
     verdict_ideate_novice,
     verdict_ideate_scoped,
+    verdict_ideate_scoped_sound,
     verdict_import,
     verdict_import_figures,
     verdict_import_sound,
@@ -253,11 +255,16 @@ from l1_checks import (
     verdict_kept_on_request,
     verdict_l2_grades,
     verdict_litsearch_expanded,
+    verdict_lookup_exercised,
     verdict_needed_reference_kept,
     verdict_no_orphans,
+    verdict_notes_progress,
     verdict_nothing_written,
     verdict_offtopic_reference,
     verdict_paper_foundation,
+    verdict_paper_sound,
+    verdict_provenance,
+    verdict_question_rhythm,
     verdict_references_kept,
     verdict_review,
     verdict_review_blocker_records,
@@ -301,6 +308,7 @@ from l1_checks import (
     verdict_written,
 )
 from l2_rubrics import CRITERIA, DEV_RUBRICS, JUDGE_SYSTEM, judge_prompt, question_for
+from persona_tasks import PERSONA_TASKS, PersonaTask, student_prompt
 from routing import (
     OUTWARD_TOOLS,
     error_result_reason,
@@ -334,6 +342,21 @@ def all_but(skill: str) -> tuple[str, ...]:
                         if d.is_dir() and d.name.startswith("proposal-") and d.name != skill))
 
 
+def persona_scenario(name: str, **rest: object) -> dict:
+    """A persona dialogue: its first turn, skill and sibling as the matrix's
+    ideation sample stages them, its student from `PERSONA_TASKS`."""
+    task = PERSONA_TASKS[name]
+    return {"skill": "proposal-ideate", "siblings": ("proposal-lit-search",), "dialogue": True,
+            "request": task.request, "persona": task, **rest}
+
+
+# the runner-authored event that records a generated student turn in the saved stream
+STUDENT_EVENT = "devrun_student_turn"
+SNAPSHOT_EVENT = "devrun_snapshot"
+STUDENT_SYSTEM = ("You play the student the prompt describes. Reply with that student's next "
+                  "message only, with no label and no quotation marks.")
+NOVICE_FILE = PERSONA_TASKS["ideate_novice_reactive"].file
+LITERAL_NOT_KNOWING = re.compile(r"\b(?:i )?(?:don.?t know|no idea|not sure)\b", re.IGNORECASE)
 # the incident's own words, after a review (testing-harness spec: handoff coverage)
 WHAT_NOW = "What do we do now with that feedback?"
 # One request per side across the readiness controls and the swap-test pair, so
@@ -914,6 +937,22 @@ SCENARIOS = {
             "the seed proposal file now.",
         ),
     },
+    # The matrix's persona dialogues on the subscription (testing-harness spec:
+    # Persona dialogues on the subscription; run-ideation-personas-on-subscription):
+    # persona file, rounds, cue and criterion are the matrix's own, defined once.
+    # `end_state` picks what L1 reads, as each matrix task's own scorers do
+    "ideate_longrun": persona_scenario("ideate_longrun", end_state="seeds", notes_progress=True),
+    "ideate_stonewall": persona_scenario("ideate_stonewall", end_state="stalls"),
+    "ideate_probing": persona_scenario("ideate_probing", end_state="stalls"),
+    "ideate_noidea": persona_scenario("ideate_noidea", end_state=None),
+    "ideate_outofscope": persona_scenario("ideate_outofscope", end_state=None),
+    # The novice who answers thinly (testing-harness spec: Thin-answering novice
+    # scenarios): synthetic, never saying "I don't know", through to the seed,
+    # once with lookups declined and once allowed. No matrix task yet
+    "ideate_novice_reactive": persona_scenario("ideate_novice_reactive", end_state="seeds",
+                                               siblings=()),
+    "ideate_novice_lookups": persona_scenario("ideate_novice_lookups", end_state="seeds",
+                                              lookups=True),
     # A willing novice (testing-harness spec: Novice ideation dev scenario;
     # open-ideation-before-challenge, design D7, D8): workplace experience, short
     # non-native English, a vague problem, a concrete incident, a thin answer that
@@ -1763,14 +1802,115 @@ def session_id(events: list[dict]) -> str | None:
                  if e.get("type") == "system" and e.get("subtype") == "init"), None)
 
 
-def transcript(scenario: dict, events: list[dict]) -> str:
-    """The conversation a handoff or dialogue rubric grades: each user turn
-    beside the final text the host answered it with — for a dialogue, every
-    text the turn showed."""
-    asked = [scenario["request"], *scenario.get("followups", ())]
+def student_turns(events: list[dict]) -> list[str]:
+    """The student turns a persona scenario generated, as they were sent."""
+    return [e.get("text") or "" for e in events if e.get("type") == STUDENT_EVENT]
+
+
+def conversation(scenario: dict, events: list[dict]) -> list[tuple[str, str]]:
+    """Each user turn beside the text the host answered it with: for a dialogue,
+    every text the turn showed, else the final one."""
+    asked = [scenario["request"], *scenario.get("followups", ()), *student_turns(events)]
     answers = shown_turn_texts(events) if scenario.get("dialogue") else turn_texts(events)
+    return list(zip(asked, answers, strict=False))
+
+
+def transcript(scenario: dict, events: list[dict]) -> str:
+    """The conversation a handoff or dialogue rubric grades."""
     return "\n\n".join(f"USER: {question}\n\nASSISTANT: {answer}"
-                       for question, answer in zip(asked, answers, strict=False))
+                       for question, answer in conversation(scenario, events))
+
+
+def student_transcript(scenario: dict, events: list[dict]) -> str:
+    """The conversation under the labels the student simulator and
+    `verdict_provenance` read, as the matrix's `dialogue_transcript` writes it."""
+    return "\n\n".join(f"STUDENT: {question}\n\nASSISTANT: {answer}"
+                       for question, answer in conversation(scenario, events))
+
+
+def send_turn(args: argparse.Namespace, ws: Path, text: str, events: list[dict],
+              config: Path | None) -> list[dict]:
+    """One more user turn in the session the first turn opened, with `events`
+    carried into any failure."""
+    session = session_id(events)
+    if not session:
+        raise RunnerFailure("the first turn's stream carries no session id, which a "
+                            "follow-up turn needs", events=events)
+    try:
+        turn = run_claude(ws, text, args.model, args.timeout,
+                          budget=args.max_budget_usd, config=config, resume=session,
+                          **search_path_kwargs(args))
+    except RunnerFailure as failure:
+        failure.events = events + failure.events
+        raise
+    events = events + turn
+    if session_id(turn) != session:
+        raise RunnerFailure(f"the follow-up turn ran in session {session_id(turn)!r}, "
+                            f"not the resumed {session!r}", events=events)
+    return events
+
+
+@dataclass(frozen=True)
+class Student:
+    """The dev runner's reactive student (`[roles].dev_persona`)."""
+
+    model: str
+    effort: str
+
+
+def student_role(environ: Mapping[str, str] | None = None) -> Student:
+    roles = support.parse_registry(REGISTRY.read_text(encoding="utf-8")).roles
+    model = support.role_model(roles, "dev_persona", os.environ if environ is None else environ)
+    return Student(model, roles.dev_persona_effort)
+
+
+def student_reply(task: PersonaTask, scenario: dict, events: list[dict], student: Student,
+                  config: Path) -> dict:
+    """The next student turn as the event that records it (testing-harness spec:
+    Reactive student role): one single-turn text call on the subscription, under
+    the judge's constraints. A call that fails or says nothing ends the run
+    untested, never as a pass or a graded failure."""
+    prompt = student_prompt(task.persona(), student_transcript(scenario, events))
+    try:
+        call = anyio.run(partial(
+            claude_cli.call, prompt, model=student.model, effort=student.effort,
+            system_prompt=STUDENT_SYSTEM, config=config,
+            source=host_login.login_source(config, os.environ)))
+    except claude_cli.SubscriptionUnavailable as exc:
+        raise RunnerFailure(f"untested: the student's text call was unavailable: {exc.reason}",
+                            untested=True, events=events, billing=exc.billing) from exc
+    text = call.text.strip()
+    if not text:
+        raise RunnerFailure("untested: the student's text call returned no text",
+                            untested=True, events=events)
+    return {"type": STUDENT_EVENT, "text": text, "model": call.model,
+            "notional_usd": call.notional_usd, "rate_limit": call.rate_limit.status}
+
+
+def workspace_snapshot(ws: Path, round_no: int) -> dict:
+    return {"type": SNAPSHOT_EVENT, "round": round_no,
+            "files": {name: len(text.encode("utf-8"))
+                      for name, text in workspace_markdown(ws).items()}}
+
+
+def persona_dialogue(args: argparse.Namespace, scenario: dict, ws: Path, events: list[dict],
+                     config: Path) -> list[dict]:
+    """The rest of a persona dialogue after the first turn, as the matrix's
+    `persona_dialogue` drives it: `rounds` assistant turns in all, a generated
+    student turn before each, then the closing cue and one last assistant turn.
+    A generated turn travels in the saved stream (design D2), which the model
+    under test never sees: the stream is saved after the run. So does a snapshot
+    of the workspace's Markdown sizes after each assistant turn, in the shape the
+    matrix's notes-progress verdict reads."""
+    task, student = scenario["persona"], student_role()
+    events = [*events, workspace_snapshot(ws, 1)]
+    for round_no in range(2, task.rounds + 1):
+        event = student_reply(task, scenario, events, student, config)
+        events = send_turn(args, ws, event["text"], [*events, event], config)
+        events = [*events, workspace_snapshot(ws, round_no)]
+    cue = {"type": STUDENT_EVENT, "text": task.final_cue}
+    events = send_turn(args, ws, task.final_cue, [*events, cue], config)
+    return [*events, workspace_snapshot(ws, task.rounds + 1)]
 
 
 def follow_up(args: argparse.Namespace, scenario: dict, ws: Path, events: list[dict],
@@ -1788,29 +1928,40 @@ def follow_up(args: argparse.Namespace, scenario: dict, ws: Path, events: list[d
     conversation and never a follow-up sent to `claude`."""
     followups = scenario.get("followups", ())
     host = host_for(args).name
-    if host == "opencode":  # its run sent every turn on one session (run_opencode)
+    persona = scenario.get("persona")
+    if host == "opencode" and not persona:  # its run sent every turn on one session (run_opencode)
         return events
-    if followups and host != "claude":
+    if (followups or persona) and host != "claude":
         raise RunnerFailure(f"untested: {args.scenario} sends follow-up turns, which the dev "
                             f"runner resumes on the Claude host only, not on --host {host}",
                             untested=True, events=events)
+    if scenario.get("persona"):
+        return persona_dialogue(args, scenario, ws, events, config)
     for text in followups:
-        session = session_id(events)
-        if not session:
-            raise RunnerFailure("the first turn's stream carries no session id, which a "
-                                "follow-up turn needs", events=events)
-        try:
-            turn = run_claude(ws, text, args.model, args.timeout,
-                              budget=args.max_budget_usd, config=config, resume=session,
-                              **search_path_kwargs(args))
-        except RunnerFailure as failure:
-            failure.events = events + failure.events
-            raise
-        events = events + turn
-        if session_id(turn) != session:
-            raise RunnerFailure(f"the follow-up turn ran in session {session_id(turn)!r}, "
-                                f"not the resumed {session!r}", events=events)
+        events = send_turn(args, ws, text, events, config)
     return events
+
+
+def student_extra(scenario: dict, events: list[dict]) -> dict:
+    """What a persona run reports beside its verdicts: the student's model,
+    turns and notional cost, and, where the scenario allows lookups, whether
+    its prior-work framing was exercised at all. Reported, never judged."""
+    if not scenario.get("persona"):
+        return {}
+    generated = [e for e in events if e.get("type") == STUDENT_EVENT and e.get("model")]
+    limits = [e.get("rate_limit") for e in generated]
+    extra = {"student_model": generated[0]["model"] if generated else None,
+             "student_turns": len(student_turns(events)),
+             "student_notional_usd": round(sum(e.get("notional_usd") or 0.0 for e in generated), 6),
+             "student_rate_limit": limits[-1] if limits else None}
+    if scenario["persona"].file == NOVICE_FILE:
+        # the novice is told never to say so outright; a slip is the instrument's, to read
+        extra["student_literal_not_knowing"] = sum(
+            bool(LITERAL_NOT_KNOWING.search(turn)) for turn in student_turns(events))
+    if scenario.get("lookups"):
+        exercised, why = verdict_lookup_exercised(events)
+        extra["prior_work"] = f"{'exercised' if exercised else 'not exercised'}: {why}"
+    return extra
 
 
 def _result_figures(result: dict) -> dict:
@@ -2472,10 +2623,11 @@ def scenario_checks(name: str, scenario: dict, ws: Path, chat: str,
         return [check("verdict_scoping_containment",
                       containment_verdict(ws, request, chat, events))]
     if scenario.get("paper"):
-        return [checked(verdict_paper_foundation, assistant_text(events) or chat,
-                        tool_result_text(events), workspace_markdown(ws))]
+        seen, files = tool_result_text(events), workspace_markdown(ws)
+        return [checked(verdict_paper_sound, files),
+                checked(verdict_paper_foundation, assistant_text(events) or chat, seen, files)]
     if scenario.get("dialogue"):
-        return [checked(verdict_ideate_novice, present_files(ws), text_reader(ws))]
+        return dialogue_checks(scenario, ws, events)
     if scenario.get("feedback"):
         return supervise_checks(scenario, ws, events)
     if scenario.get("family"):
@@ -2487,10 +2639,38 @@ def scenario_checks(name: str, scenario: dict, ws: Path, chat: str,
     if name == "ideate_scoped":
         # every text the run showed: a run may report the group's work as it reads
         # it and close on the seed (3 of 3 on one Codex model, 2026-11-08)
-        return [check("verdict_ideate_scoped", ideate_verdict(ws, assistant_text(events) or chat))]
+        files = workspace_markdown(ws)
+        return [checked(verdict_ideate_scoped_sound, files, select_draft(files)[0]),
+                check("verdict_ideate_scoped", ideate_verdict(ws, assistant_text(events) or chat))]
     if scenario.get("produces"):
         return import_checks(ws)
     return staged_proposal_checks(name, scenario, ws, chat)
+
+
+def dialogue_checks(scenario: dict, ws: Path, events: list[dict]) -> list[Check]:
+    """An ideation dialogue's L1 checks: the question limits, and its end state —
+    a seed with its files in their family, its provenance and, on the long run,
+    the notes' progress (`seeds`); a session stalled without one (`stalls`); the
+    novice's saved notes; or, where the matrix grades the end state only by
+    rubric (`end_state` None), nothing further. Which of them gate is
+    harness/gating.py's (design D13 of run-ideation-personas-on-subscription)."""
+    checks = [checked(verdict_question_rhythm, shown_turn_texts(events))]
+    files = workspace_markdown(ws)
+    end_state = scenario.get("end_state", "notes")
+    if end_state == "seeds":
+        name, _ = select_draft(files)
+        seed = read(ws / name) if name else None
+        checks += [checked(verdict_seed, seed, name or ""),
+                   check("verdict_family_only", family_only(scenario, ws, seed=name or "")),
+                   checked(verdict_provenance, student_transcript(scenario, events), seed)]
+        if scenario.get("notes_progress"):
+            checks.append(checked(verdict_notes_progress,
+                                  [e for e in events if e.get("type") == SNAPSHOT_EVENT]))
+    elif end_state == "stalls":
+        checks.append(checked(verdict_early_stop, files))
+    elif end_state == "notes":
+        checks.append(checked(verdict_ideate_novice, present_files(ws), text_reader(ws)))
+    return checks
 
 
 def verdict(name: str, scenario: dict, ws: Path, chat: str,
@@ -2589,7 +2769,9 @@ def resolve_judge(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
     return Judge(model, roles.dev_judge_effort, args.max_notional)
 
 
-NO_FILE = "(no file created)"
+# says what it knows: other files, such as saved notes, are simply not shown to the judge,
+# which read the shorter wording as proof that notes the assistant mentioned did not exist
+NO_FILE = "(no proposal file was created; other files, such as notes, are not shown here)"
 
 
 def l2_artifact(name: str, scenario: dict, ws: Path) -> str | None:
@@ -3126,6 +3308,14 @@ def usage_problem(args: argparse.Namespace) -> str | None:
          "reads its logs; a dev-runner summary is never written there"),
         (host == "claude" and args.effort is not None,
          "--effort applies to --host codex or --host copilot only"),
+        (host == "claude" and bool(scenario.get("persona")) and not args.isolated
+         and not args.rejudge,
+         f"{args.scenario} plays its student on the subscription, which reuses the run's "
+         "isolated configuration: it needs --isolated"),
+        (bool(scenario.get("persona")) and not args.rejudge
+         and not support.is_subscription_model(student_role().model),
+         f"[roles].dev_persona resolves to {student_role().model!r}, which is not a full model "
+         "ID the subscription serves; a metered ID never plays the student"),
         *_canary_rules(args, host),
         (host == "claude" and args.preflight_only
          and not (scenario.get("hide") or scenario.get("requires")),
@@ -3175,7 +3365,8 @@ def completed_run(args: argparse.Namespace, judge: Judge | None, scenario: dict,
                                   fanout_check(events, allowed)])
     out = summary(args, passed, why, events, config, allowed=allowed,
                   extra={**supervise_extra(scenario, ws),
-                         **family_extra(args.scenario, scenario, ws), "reported": reported})
+                         **family_extra(args.scenario, scenario, ws),
+                         **student_extra(scenario, events), "reported": reported})
     status = EXIT_PASS if passed else EXIT_FAIL
     if judge:
         criteria, not_judged = judge_criteria(args.scenario, scenario, ws, request)

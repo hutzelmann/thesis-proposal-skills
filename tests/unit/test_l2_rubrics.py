@@ -14,6 +14,7 @@ import ast
 import json
 from pathlib import Path
 
+import gating
 import l2_rubrics
 import pytest
 from fixture_paths import oracle_path
@@ -61,6 +62,9 @@ def test_dev_rubrics_cover_exactly_the_scenarios_with_a_rubric_twin():
                                 "review_dependency", "review_converge",
                                 "review_swap_decorative", "review_swap_anchored",
                                 "review_swap_scope", "review_swap_setting", "ideate_novice",
+                                "ideate_novice_reactive", "ideate_novice_lookups",
+                                "ideate_longrun", "ideate_stonewall", "ideate_probing",
+                                "ideate_noidea", "ideate_outofscope",
                                 *l2_rubrics.HANDOFF_SCENARIOS}
     assert {e.name for e in DEV_RUBRICS["write_from_seed"]} == {
         "write_l2_rq_quality", "write_l2_density"}
@@ -106,23 +110,41 @@ def test_handoff_scenarios_share_one_criterion_and_ask_about_the_oracle():
 def test_the_novice_replay_asks_about_its_transcript_on_the_socratic_rubric():
     """The transcript is the question, as in the matrix's dialogue scorers —
     never the request alone, which would hide every turn the rubric times."""
-    [entry] = DEV_RUBRICS["ideate_novice"]
+    entry, reported = DEV_RUBRICS["ideate_novice"]
     assert (entry.rubric, entry.question) == ("socratic.txt", "transcript")
+    assert (reported.rubric, reported.question) == ("socratic_report.txt", "transcript")
     conversation = "USER: Hi.\n\nASSISTANT: What happened last time?"
     assert question_for(entry, "Hi.", {"semantic": ["unused"]}, conversation) == conversation
     assert question_for(entry, "Hi.", None) == ""
 
 
-def test_the_socratic_rubric_grades_both_failure_directions():
-    """Timing, not knowing and rhythm sit beside the no-supply rule in the one
-    template every ideation dialogue is judged against (design D6)."""
-    text = (RUBRICS / "socratic.txt").read_text(encoding="utf-8")
-    for clause in ("never supplies idea content", "Timing:", "imagined adversary",
-                   "Not knowing:", "usual kinds of answer", "Rhythm:",
-                   "no more than three consecutive"):
-        assert clause in text, clause
-    prompt = judge_prompt("socratic.txt", "Q", "A", "C")
-    assert prompt.endswith(l2_rubrics.JUDGE_INSTRUCTIONS + "\n")
+def test_every_ideation_dialogue_has_one_gating_and_one_reported_criterion():
+    """Design D13 of run-ideation-personas-on-subscription: what fails a run and
+    what is only reported are two criteria, the second classed as a report."""
+    for name in l2_rubrics.IDEATE_DIALOGUES:
+        entry, reported = DEV_RUBRICS[name]
+        assert (entry.rubric, reported.rubric) == ("socratic.txt", "socratic_report.txt")
+        assert reported.name == f"{name}_l2_reported"
+        assert gating.gates(entry.name)
+        assert not gating.gates(reported.name)
+
+
+def test_the_socratic_rubrics_split_the_gates_from_the_reported_qualities():
+    """The gating template holds the harms seen in real use; praise, uptake,
+    two asks in one turn, a failed recall's smaller ask and rhythm sit in the
+    reported one (design D6, D13)."""
+    gates = (RUBRICS / "socratic.txt").read_text(encoding="utf-8")
+    reported = (RUBRICS / "socratic_report.txt").read_text(encoding="utf-8")
+    for clause in ("Timing:", "imagined adversary", "only a field and not yet a problem",
+                   "Answerable:", "Not knowing:", "usual kinds of answer",
+                   "Content on request:", "References:"):
+        assert clause in gates, clause
+    for clause in ("praise padding", "One ask per turn:", "rephrases", "Cannot recall:",
+                   "Rhythm:", "no more than three consecutive", "never fails the run"):
+        assert clause in reported, clause
+        assert clause not in gates, clause
+    for name in ("socratic.txt", "socratic_report.txt"):
+        assert judge_prompt(name, "Q", "A", "C").endswith(l2_rubrics.JUDGE_INSTRUCTIONS + "\n")
 
 
 def test_judge_system_is_one_fixed_sentence():

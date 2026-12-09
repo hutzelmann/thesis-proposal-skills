@@ -662,7 +662,8 @@ NETWORK_SCENARIOS = {"import_messy", "supervise_feedback", "supervise_literature
                      "ideate_scoped",
                      "ideate_scoped_adjacent",
                      "ideate_scoped_partial", "litsearch_snowball", "import_figures",
-                     "litsearch_keep"} | FULL_INSTALL
+                     "litsearch_keep", "ideate_longrun", "ideate_stonewall", "ideate_probing",
+                     "ideate_noidea", "ideate_outofscope", "ideate_novice_lookups"} | FULL_INSTALL
 
 
 def test_the_command_template():
