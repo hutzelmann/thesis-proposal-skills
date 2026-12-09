@@ -12,6 +12,8 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+Reviews and supervisor feedback now speak of what must be resolved before the thesis starts and what can be clarified early in it, never of approval, and they raise a blocker only when the point cannot wait; supervisors can set that wording and the feedback's length in their workspace. The swap test judges a named tool or setting by what the proposal itself states, which may flag drafts that passed before, methodology sections state plainly why the methodology suits the research questions, and ideation starts from your own experience before it tests an idea. The skills run their scripts the same way on every host and no longer show failed commands on Windows or in a workspace without `guidelines.md`, the literature search keeps references no database finds, and the install guide's Claude desktop recipe matches the app.
+
 ### Changed
 
 - Methodology sections now open by stating confidently why the chosen methodology is the right one for the research questions, instead of arguing that it fits; review no longer says such a justification is never required. ([confident-methodology-justification](openspec/changes/archive/2026-10-18-confident-methodology-justification/))
