@@ -12,6 +12,8 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+## [0.10.0] - 2026-12-10
+
 Reviews and supervisor feedback now speak of what must be resolved before the thesis starts and what can be clarified early in it, never of approval, and they raise a blocker only when the point cannot wait; supervisors can set that wording and the feedback's length in their workspace. The swap test judges a named tool or setting by what the proposal itself states, which may flag drafts that passed before, methodology sections state plainly why the methodology suits the research questions, and ideation starts from your own experience before it tests an idea, asking only questions you can answer from what you have told it or lived. A student who brings no topic of their own no longer gets a proposal written for them: the skills lead back to developing the idea instead. The skills run their scripts the same way on every host and no longer show failed commands on Windows or in a workspace without `guidelines.md`, the literature search keeps references no database finds, and the install guide's Claude desktop recipe matches the app.
 
 ### Changed
@@ -25,6 +27,7 @@ Reviews and supervisor feedback now speak of what must be resolved before the th
 - Reviews and supervisor feedback now say what must be resolved before the start of the thesis and what is clarified early in the thesis, never a decision to supervise or an approval; a ready review points you to your supervisor, a German review's blocker section is headed "Blockierende Punkte", and supervisors set their own wording with `[readiness.gate]` in the workspace `guidelines.md`. ([align-readiness-wording](openspec/changes/archive/2026-11-08-align-readiness-wording/))
 - Supervisor feedback raises a finding as a blocker only when its deferral record cannot be filled, and reviews show the attempted record and the item that fails; an open decision or detail whose record fills is clarified early in the thesis, and what remains of a blocker partly resolved in a revision moves there too when it can wait. ([test-blockers-against-deferral](openspec/changes/archive/2026-11-08-test-blockers-against-deferral/))
 - Supervisor feedback now aims at about 1,800 words instead of 1,200, to leave room for literature references and the feedback's clarify-early block; a supervisor can set another target with `[feedback] target_words` in the workspace `guidelines.md`. ([configure-feedback-length](openspec/changes/archive/2026-11-08-configure-feedback-length/))
+- Model support: joins the roster: GPT 6.1 Terra; leaves the roster: GPT 5.6 Terra (see the README's Model support table).
 
 ### Fixed
 
@@ -387,7 +390,8 @@ The project started on 2026-03-03 as a LaTeX template for Bachelor's and Master'
 - Author-in-text citations (`\citeauthor`) name only the first author, followed by "et al." when a source has more than one (00c0840).
 - The `embedsources` class option embeds `proposal.tex`, `literature.bib`, `AGENTS.md` and `compactarticle.cls` into the PDF, and the sample `proposal.tex` turns it on (2dee235).
 
-[Unreleased]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.6.0...v0.7.0

@@ -4,7 +4,7 @@ description: Build a PDF (or docx fallback) from a proposal file via pandoc — 
 license: MIT
 compatibility: Building documents needs pandoc plus typst or a LaTeX engine; the skill guides installation when they are missing.
 metadata:
-  version: 0.9.0
+  version: 0.10.0
 ---
 
 # Proposal Publish

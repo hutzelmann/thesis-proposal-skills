@@ -3,7 +3,7 @@ name: proposal-write
 description: Write or refine a thesis proposal from the student's own idea, grounded in the guidelines and the literature. Use when the user wants a draft from a seed, notes or their own topic, sections improved, bullet points turned into prose, review findings or blockers applied, TODOs moved to the notes file, or a writing or polishing pass, including to get it ready for a supervisor. Not for a student with no topic who wants one written — use proposal-ideate. Not a readiness verdict — use proposal-review.
 license: MIT
 metadata:
-  version: 0.9.0
+  version: 0.10.0
 ---
 
 # Proposal Write
