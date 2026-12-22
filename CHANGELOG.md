@@ -12,6 +12,10 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+### Fixed
+
+- A title, author or venue that holds a line break or looks like a number, date or yes/no no longer breaks or distorts the references the literature search writes. ([emit-loadable-csl-yaml](openspec/changes/archive/2026-12-22-emit-loadable-csl-yaml/))
+
 ## [0.10.1] - 2026-12-22
 
 A security fix for the literature search: if you use an OpenCitations access token, it now stays with OpenCitations even when the service redirects a request to another address. No such redirect is known, so you need not replace your token.

@@ -586,24 +586,34 @@ def normalize_title(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
 
 
+# white space and control characters; non-breaking and typographic spaces stay
+_BREAKS = re.compile(r"[\x00-\x20\x7f-\x9f\u2028\u2029]+")
+
+
+def _one_line(text: str) -> str:
+    """Source text as a bibliography holds it: no line breaks, no control characters."""
+    return _BREAKS.sub(" ", text).strip()
+
+
 def entry(*, title: str, source: str, authors: list[dict] | None = None,
           year: int | None = None, venue: str | None = None, doi: str | None = None,
           url: str | None = None, abstract: str | None = None,
           entry_type: str = "article-journal") -> dict:
     """Build a CSL-JSON-shaped dict; URL only kept when no DOI (guideline rule)."""
-    item: dict = {"type": entry_type, "title": title.strip(), "_source": source}
+    item: dict = {"type": entry_type, "title": _one_line(title), "_source": source}
     if authors:
-        item["author"] = authors
+        item["author"] = [{part: _one_line(name) for part, name in author.items()}
+                          for author in authors]
     if year:
         item["issued"] = {"year": year}
     if venue:
-        item["container-title"] = venue
+        item["container-title"] = _one_line(venue)
     if doi := clean_doi(doi):
         item["DOI"] = doi
     elif url:
         item["URL"] = url
     if abstract:
-        item["abstract"] = re.sub(r"<[^>]+>", "", abstract).strip()
+        item["abstract"] = _one_line(re.sub(r"<[^>]+>", "", abstract))
     return item
 
 
@@ -648,18 +658,49 @@ def dedupe(items: list[dict]) -> list[dict]:
 
 # ---------- CSL-YAML emission -------------------------------------------------
 
+# plain text a YAML parser would load as null, a boolean, a number or a date
+_NOT_TEXT = re.compile(
+    r"""(?: ~ | = | << | null | true | false | yes | no | on | off | y | n
+          | [-+]? \. (?: inf | nan )
+          | [-+]? 0 [box] [0-9a-f_]+
+          | [-+]? (?: \d [\d_]* (?: \. [\d_]* )? | \. \d [\d_]* ) (?: e [-+]? \d+ )?
+          | [-+]? \d [\d_]* (?: : [0-5]? \d )+ (?: \. [\d_]* )?
+          | \d{4} - \d\d? - \d\d? (?: t .* )?
+        )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+_INDICATORS = re.compile(r"[:#\[\]{}\"'|>&*!%@`,]|^\s|\s$|^[-?]")
+# the characters of a pandoc citation key; check.py reads an id as written
+_CITATION_KEY = re.compile(r"\w(?:[\w:.#$%&+?<>~/-]*[\w#$%&+?<>~/-])?")
+# what json.dumps leaves raw and YAML rejects or reads as a line break
+_UNSAFE_IN_QUOTES = re.compile(r"[\x7f-\x9f\u2028\u2029\ud800-\udfff\ufffe\uffff]")
+
+
+def _quoted(value: str) -> str:
+    """A JSON string is a YAML double-quoted scalar, once these are escaped too."""
+    return _UNSAFE_IN_QUOTES.sub(lambda m: f"\\u{ord(m.group()):04x}",
+                                 json.dumps(value, ensure_ascii=False))
+
+
 def _yaml_scalar(value: str) -> str:
-    if re.search(r"[:#\[\]{}\"'|>&*!%@`,]|^\s|\s$|^[-?]", value) or value == "":
-        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    return value
+    """`value` as written where YAML loads it as that same text, else quoted."""
+    plain = (value.isprintable() and value != "" and not _INDICATORS.search(value)
+             and not _NOT_TEXT.fullmatch(value))
+    return value if plain else _quoted(value)
+
+
+def _yaml_key(value: str) -> str:
+    """Like `_yaml_scalar`, leaving `:` and the like of a citation key unquoted."""
+    plain = _CITATION_KEY.fullmatch(value) and not _NOT_TEXT.fullmatch(value)
+    return value if plain else _quoted(value)
 
 
 def to_csl_yaml(items: list[dict]) -> str:
     """Emit entries as a CSL-YAML list ready for a proposal's references block."""
     lines: list[str] = []
     for item in items:
-        lines.append(f"- id: {item.get('id') or make_key(item)}")
-        lines.append(f"  type: {item.get('type', 'article-journal')}")
+        lines.append(f"- id: {_yaml_key(item.get('id') or make_key(item))}")
+        lines.append(f"  type: {_yaml_scalar(item.get('type', 'article-journal'))}")
         if authors := item.get("author"):
             lines.append("  author:")
             for a in authors:
