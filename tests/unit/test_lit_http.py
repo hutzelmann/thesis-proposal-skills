@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 import arxiv
 import common
 import dblp
+import opencitations
 import pytest
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -100,6 +101,7 @@ class Server:
     def __init__(self) -> None:
         self.routes: dict[str, Callable[[str], Response] | list[Response | str | bytes]] = {}
         self.log: list[tuple[str, str]] = []
+        self.tokens: list[str | None] = []  # each request's Authorization header
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -107,6 +109,7 @@ class Server:
                 path = urlsplit(self.path).path
                 cookie = self.headers.get("Cookie") or ""
                 outer.log.append((path, cookie))
+                outer.tokens.append(self.headers.get("Authorization"))
                 response = outer.respond(path, cookie)
                 if isinstance(response, bytes):
                     self.wfile.write(response)
@@ -530,6 +533,30 @@ def test_a_parent_domain_cookie_never_reaches_an_unchallenged_sibling():
     challenged = urllib.request.Request("https://a.example.org/api")
     common._JAR.add_cookie_header(challenged)
     assert challenged.get_header("Cookie") == "auth=x"
+
+
+# ---------- access tokens --------------------------------------------------------
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1"], ids=["other-origin", "same-origin"])
+def test_an_access_token_does_not_follow_a_redirect(server, monkeypatch, host):
+    """urllib copies ordinary headers to the redirect's target, whatever its
+    origin (issue #11); the redirect itself is still followed."""
+    monkeypatch.setenv("OPENCITATIONS_TOKEN", ACCESS_TOKEN)
+    monkeypatch.setattr(opencitations, "API_BASE", server.url("/index"))
+    server.routes["/index/references/doi:10.1/a"] = [
+        (302, [("Location", server.url("/moved", host))], b"")]
+    server.routes["/moved"] = [(200, [JSON], b'[{"cited": "doi:10.1/b"}]')]
+    assert [item["DOI"] for item in opencitations.references("10.1/a")] == ["10.1/b"]
+    assert server.paths() == ["/index/references/doi:10.1/a", "/moved"]
+    assert server.tokens == [ACCESS_TOKEN, None]
+
+
+def test_an_access_token_goes_with_every_repeat_of_its_own_request(server):
+    server.routes["/search"] = [(503, [], b""), challenge(), api()]
+    server.routes[PASS_PATH] = verifier
+    fetch(server)
+    assert server.paths() == ["/search", "/search", PASS_PATH, "/search"]
+    assert server.tokens == [ACCESS_TOKEN, ACCESS_TOKEN, None, ACCESS_TOKEN]
 
 
 # ---------- Atom feeds (arXiv) ---------------------------------------------------

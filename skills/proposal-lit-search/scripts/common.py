@@ -445,7 +445,11 @@ class _Reply:
 
 
 def _get(call: _Call) -> _Reply:
-    request = urllib.request.Request(call.url, headers=call.headers)
+    # urllib copies ordinary headers to a redirect's target, whatever its origin:
+    # only the user agent may go there, never a source's access token
+    request = urllib.request.Request(call.url, headers={"User-Agent": call.headers["User-Agent"]})
+    for name, value in call.headers.items():
+        request.add_unredirected_header(name, value)
     _last_call[call.source] = time.monotonic()
     with _OPENER.open(request, timeout=TIMEOUT) as response:
         return _Reply(request, response, response.read(MAX_BODY + 1), call.fmt)
