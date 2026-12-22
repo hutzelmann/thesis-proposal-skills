@@ -17,6 +17,7 @@ Exit codes: 0 = ran (see report), 2 = no references block found.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -30,6 +31,18 @@ if __name__ == "__main__":
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
 import crossref
+
+
+def _text(raw: str) -> str:
+    """The text a value stands for. Double quotes as `common` writes them are
+    JSON; other quoting, written by hand, is only stripped."""
+    raw = raw.strip()
+    if raw.startswith('"') and raw.endswith('"'):
+        try:
+            return json.loads(raw)
+        except ValueError:
+            pass
+    return raw.strip("'\"")
 
 
 def extract_references(text: str) -> list[dict]:
@@ -51,7 +64,7 @@ def extract_references(text: str) -> list[dict]:
         if not in_refs:
             continue
         if m := re.match(r"^-\s+id:\s*(\S+)", line):
-            current = {"id": m.group(1)}
+            current = {"id": _text(m.group(1))}
             refs.append(current)
         elif current is not None:
             for field, pattern in (
@@ -60,7 +73,7 @@ def extract_references(text: str) -> list[dict]:
                 ("year", r"^\s+year:\s*(\d{4})"),
             ):
                 if m := re.match(pattern, line):
-                    current.setdefault(field, m.group(1).strip().strip("'\""))
+                    current.setdefault(field, _text(m.group(1)))
     return refs
 
 

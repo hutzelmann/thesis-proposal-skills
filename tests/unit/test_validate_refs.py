@@ -78,3 +78,15 @@ def test_no_references_block(tmp_path):
     p = tmp_path / "y.md"
     p.write_text("Just text, no metadata.\n", encoding="utf-8")
     assert validate_refs.main([str(p)]) == 2
+
+
+def test_quoted_values_are_read_as_their_text():
+    item = {"id": "2020", "title": 'A "quoted" \\ title\u2028twice', "DOI": "10.1/a(b):c"}
+    block = common.to_csl_yaml([item])
+    refs = validate_refs.extract_references(f"Body.\n\n---\nreferences:\n{block}---\n")
+    assert refs == [item]
+
+
+def test_hand_written_quotes_are_stripped():
+    text = "B.\n\n---\nreferences:\n- id: 'K1'\n  title: \"Not \\x41 JSON\"\n---\n"
+    assert validate_refs.extract_references(text) == [{"id": "K1", "title": "Not \\x41 JSON"}]
