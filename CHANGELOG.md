@@ -12,6 +12,8 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+A security fix for the literature search: if you use an OpenCitations access token, it now stays with OpenCitations even when the service redirects a request to another address. No such redirect is known, so you need not replace your token.
+
 ### Security
 
 - The literature search no longer passes your OpenCitations access token on when the service redirects a request to another address. ([withhold-token-on-redirect](openspec/changes/archive/2026-12-22-withhold-token-on-redirect/))
