@@ -12,6 +12,8 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+A fix for the literature search: one paper whose title contains a line break no longer makes the whole reference list unusable. Lists saved with the fault are not repaired; run the search again.
+
 ### Fixed
 
 - A title, author or venue that holds a line break or looks like a number, date or yes/no no longer breaks or distorts the references the literature search writes. ([emit-loadable-csl-yaml](openspec/changes/archive/2026-12-22-emit-loadable-csl-yaml/))
