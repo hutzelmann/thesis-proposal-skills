@@ -1,0 +1,86 @@
+{
+  "scan_path_responses": [
+    {
+      "client": "claude code",
+      "path": "~/.claude/skills",
+      "server_risks": [],
+      "skill_risks": [
+        {
+          "name": "proposal-check",
+          "files": [
+            {
+              "name": "SKILL.md",
+              "type": "instruction"
+            },
+            {
+              "name": "scripts/tool.py",
+              "type": "script"
+            }
+          ],
+          "risk_indexes": {}
+        },
+        {
+          "name": "proposal-ideate",
+          "files": [
+            {
+              "name": "SKILL.md",
+              "type": "instruction"
+            },
+            {
+              "name": "scripts/tool.py",
+              "type": "script"
+            }
+          ],
+          "risk_indexes": {
+            "third_party_content_exposure": {
+              "score": 300,
+              "evidence": "Synthetic: fetches public pages.",
+              "locations": [
+                {
+                  "start": {
+                    "path": "SKILL.md",
+                    "line": 12
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "proposal-lit-search",
+          "files": [
+            {
+              "name": "SKILL.md",
+              "type": "instruction"
+            },
+            {
+              "name": "scripts/tool.py",
+              "type": "script"
+            }
+          ],
+          "risk_indexes": {
+            "insecure_credential_handling": {
+              "score": 1000,
+              "evidence": "Synthetic: the agent writes the secret value.",
+              "locations": [
+                {
+                  "start": {
+                    "path": "SKILL.md",
+                    "line": 40
+                  }
+                }
+              ]
+            },
+            "unverifiable_dependencies": {
+              "score": 100,
+              "evidence": "Synthetic: remote schema.",
+              "unverifiable_urls": [
+                "https://example.invalid/x"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

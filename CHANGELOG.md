@@ -18,6 +18,10 @@ A fix for the literature search: one paper whose title contains a line break no 
 
 - A title, author or venue that holds a line break or looks like a number, date or yes/no no longer breaks or distorts the references the literature search writes. ([emit-loadable-csl-yaml](openspec/changes/archive/2026-12-22-emit-loadable-csl-yaml/))
 
+### For contributors
+
+- `poe audit` reads the current output of Snyk Agent Scan, which it had passed unread since the scanner changed its format, and passes only when every skill was analysed: a refused, incomplete or unknown result exits 2. The scanner is pinned, and the threshold is 500 of 1000: a real scan on 2026-12-25 scored no skill above 100, which does not show how a really bad skill is scored. ([scan-gate-reads-current-format](openspec/changes/archive/2026-12-23-scan-gate-reads-current-format/))
+
 ## [0.10.1] - 2026-12-22
 
 A security fix for the literature search: if you use an OpenCitations access token, it now stays with OpenCitations even when the service redirects a request to another address. No such redirect is known, so you need not replace your token.
