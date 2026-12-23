@@ -73,7 +73,7 @@ uv run poe cache-probe [--estimate-only]   # metered prompt-caching check, cost-
 uv run poe report                  # regenerate README model-support summary + docs/model-support.md from logs
 uv run poe models                  # model currency vs the public OpenRouter catalog (networked, read-only)
 uv run poe lit-live [--sources a,b]   # one live read-only request per lit-search source through the shipped modules (OpenAlex only with a key, else `skipped`), local only: exit 1 = the code needs to change (verification page not passed, unexpected answer, zero hits); `busy` (HTTP 429, any 5xx, network) exits 0
-uv run poe audit                   # pre-publish gate: local Snyk Agent Scan (needs SNYK_TOKEN)
+uv run poe audit                   # pre-publish gate: Snyk Agent Scan at the version pinned in scripts/audit_scan.py (needs SNYK_TOKEN; free accounts have a daily limit): exit 1 = findings, 2 = no complete analysis, never a pass
 uv run poe audit-status            # post-publish: skills.sh verdicts vs audit-baseline.json
 uv run poe install-check           # README npx command + install.py vs tracked tree (networked; own CI workflow + weekly)
 uv run poe identify <bug-report/>  # resolve a submitted report's hashes.txt to the revision it ran

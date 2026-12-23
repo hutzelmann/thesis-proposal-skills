@@ -1,0 +1,17 @@
+{
+  "scan_path_responses": [
+    {
+      "client": "~/.claude/skills",
+      "path": "~/.claude/skills",
+      "server_risks": [],
+      "skill_risks": [],
+      "error": {
+        "message": "Daily usage limit reached for the public version of Agent-Scan. Unlock higher limits and enterprise features by contacting us at https://evo.ai.snyk.io/#contact-us.",
+        "exception": "429, message='Too Many Requests'",
+        "traceback": "Traceback (most recent call last): (shortened)",
+        "is_failure": true,
+        "category": "analysis_error"
+      }
+    }
+  ]
+}

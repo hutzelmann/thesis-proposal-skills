@@ -1,0 +1,35 @@
+{
+  "scan_path_responses": [
+    {
+      "client": "claude code",
+      "path": "~/.claude/skills",
+      "server_risks": [],
+      "skill_risks": [
+        {
+          "name": "proposal-check",
+          "files": [
+            {
+              "name": "SKILL.md",
+              "type": "instruction"
+            },
+            {
+              "name": "scripts/tool.py",
+              "type": "script"
+            }
+          ],
+          "risk_indexes": {}
+        },
+        {
+          "name": "proposal-ideate",
+          "files": [],
+          "risk_indexes": {},
+          "error": {
+            "message": "Synthetic: analysis of this skill failed",
+            "is_failure": true,
+            "category": "skill_scan_error"
+          }
+        }
+      ]
+    }
+  ]
+}
