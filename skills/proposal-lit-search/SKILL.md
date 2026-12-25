@@ -4,7 +4,7 @@ description: Find relevant academic literature for a topic or proposal — keywo
 license: MIT
 compatibility: Needs network access to public scholarly APIs (Crossref, OpenAlex, DBLP, arXiv, Semantic Scholar, OpenCitations).
 metadata:
-  version: 0.10.1
+  version: 0.10.2
 ---
 
 # Literature Search

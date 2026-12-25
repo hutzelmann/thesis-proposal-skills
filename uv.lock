@@ -2430,7 +2430,7 @@ wheels = [
 
 [[package]]
 name = "thesis-proposal-skills"
-version = "0.10.1"
+version = "0.10.2"
 source = { virtual = "." }
 
 [package.dev-dependencies]

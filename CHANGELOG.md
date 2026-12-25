@@ -12,6 +12,8 @@ Installs and updates deliver `main`, which holds the latest release. Work in pro
 
 _On `develop`, not yet released._
 
+## [0.10.2] - 2026-12-25
+
 A fix for the literature search: one paper whose title contains a line break no longer makes the whole reference list unusable. Lists saved with the fault are not repaired; run the search again.
 
 ### Fixed
@@ -408,7 +410,8 @@ The project started on 2026-03-03 as a LaTeX template for Bachelor's and Master'
 - Author-in-text citations (`\citeauthor`) name only the first author, followed by "et al." when a source has more than one (00c0840).
 - The `embedsources` class option embeds `proposal.tex`, `literature.bib`, `AGENTS.md` and `compactarticle.cls` into the PDF, and the sample `proposal.tex` turns it on (2dee235).
 
-[Unreleased]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/hutzelmann/thesis-proposal-skills/compare/v0.8.0...v0.9.0
