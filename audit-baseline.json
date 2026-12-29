@@ -1,12 +1,12 @@
 {
   "proposal-check": {
     "Gen Agent Trust Hub": {
-      "riskLevel": "MEDIUM",
-      "status": "warn"
+      "riskLevel": "SAFE",
+      "status": "pass"
     },
     "Snyk": {
-      "riskLevel": "MEDIUM",
-      "status": "warn"
+      "riskLevel": "LOW",
+      "status": "pass"
     },
     "Socket": {
       "riskLevel": null,
@@ -29,8 +29,8 @@
   },
   "proposal-ideate": {
     "Gen Agent Trust Hub": {
-      "riskLevel": "MEDIUM",
-      "status": "warn"
+      "riskLevel": "SAFE",
+      "status": "pass"
     },
     "Snyk": {
       "riskLevel": "MEDIUM",
@@ -61,8 +61,8 @@
       "status": "pass"
     },
     "Snyk": {
-      "riskLevel": "HIGH",
-      "status": "fail"
+      "riskLevel": "LOW",
+      "status": "pass"
     },
     "Socket": {
       "riskLevel": null,
@@ -70,6 +70,20 @@
     }
   },
   "proposal-publish": {
+    "Gen Agent Trust Hub": {
+      "riskLevel": "SAFE",
+      "status": "pass"
+    },
+    "Snyk": {
+      "riskLevel": "LOW",
+      "status": "pass"
+    },
+    "Socket": {
+      "riskLevel": null,
+      "status": "pass"
+    }
+  },
+  "proposal-reverse": {
     "Gen Agent Trust Hub": {
       "riskLevel": "SAFE",
       "status": "pass"
@@ -97,8 +111,34 @@
       "status": "pass"
     }
   },
-  "proposal-supervise": null,
-  "proposal-troubleshoot": null,
+  "proposal-supervise": {
+    "Gen Agent Trust Hub": {
+      "riskLevel": "SAFE",
+      "status": "pass"
+    },
+    "Snyk": {
+      "riskLevel": "MEDIUM",
+      "status": "warn"
+    },
+    "Socket": {
+      "riskLevel": null,
+      "status": "pass"
+    }
+  },
+  "proposal-troubleshoot": {
+    "Gen Agent Trust Hub": {
+      "riskLevel": "SAFE",
+      "status": "pass"
+    },
+    "Snyk": {
+      "riskLevel": "LOW",
+      "status": "pass"
+    },
+    "Socket": {
+      "riskLevel": null,
+      "status": "pass"
+    }
+  },
   "proposal-write": {
     "Gen Agent Trust Hub": {
       "riskLevel": "SAFE",
