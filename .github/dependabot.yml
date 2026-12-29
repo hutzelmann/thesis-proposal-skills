@@ -1,0 +1,29 @@
+# Version updates go to develop, main holds releases only.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # bumped by hand, see the comment in ci.yml
+      - dependency-name: astral-sh/setup-uv
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The development environment only, nothing that ships to users.
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      python:
+        patterns: ['*']
+        update-types: [minor, patch]
