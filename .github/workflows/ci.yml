@@ -16,10 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Pinned to an exact patch while checkout floats on its major tag: setup-uv
-      # stopped publishing major and minor tags at v8 as a supply-chain measure,
-      # so `@v9` resolves to nothing. Bump this one by hand.
-      - uses: astral-sh/setup-uv@v9.0.0
+      # Pinned to the commit of an exact release while checkout floats on its major
+      # tag: a third-party tag can be moved, and setup-uv publishes no major or
+      # minor tags since v8. Bump this one by hand, commit and version together,
+      # in both jobs.
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: "3.12"
       - name: Sync dev environment
@@ -46,7 +47,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v9.0.0    # exact patch, see the l0 job
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0, see the l0 job
         with:
           python-version: "3.12"
       - name: Sync dev environment
