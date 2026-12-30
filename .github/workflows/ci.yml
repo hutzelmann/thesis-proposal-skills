@@ -11,6 +11,9 @@ on:
   # on the bump branch through this trigger only when none can be approved.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   l0:
     runs-on: ubuntu-latest
